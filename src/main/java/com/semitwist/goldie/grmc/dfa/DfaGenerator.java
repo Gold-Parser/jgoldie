@@ -79,7 +79,7 @@ public final class DfaGenerator {
             boolean accept = state.acceptSymbolId() != -1;
             table.add(new DfaState(accept, state.acceptSymbolId(), state.finalEdges()));
         }
-        return new DfaResult(table, charSetTable, 0, nfaStates, dfaStates);
+        return new DfaResult(table, charSetTable, 0, nfaStates);
     }
 
     // ---- NFA -----------------------------------------------------------------------------------

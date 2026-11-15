@@ -1,15 +1,16 @@
 package com.semitwist.goldie.grmc;
 
-import com.semitwist.goldie.grmc.dfa.RawDfaState;
 import com.semitwist.goldie.grmc.nfa.NfaEdge;
 import com.semitwist.goldie.grmc.nfa.NfaState;
 import com.semitwist.goldie.model.CharSet;
 import com.semitwist.goldie.model.DfaEdge;
+import com.semitwist.goldie.model.DfaState;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.IntFunction;
 
 /** Renders the lexer's NFA or DFA as a Graphviz DOT graph, for debugging grammars. */
 public final class DotWriter {
@@ -50,15 +51,20 @@ public final class DotWriter {
         return render(nodes);
     }
 
-    public static String dfa(List<RawDfaState> states, List<CharSet> charSets) {
+    /**
+     * @param symbolName names a terminal by its symbol-table index, for the accepting states
+     */
+    public static String dfa(List<DfaState> states, List<CharSet> charSets, IntFunction<String> symbolName) {
         List<Node> nodes = new ArrayList<>();
-        for (RawDfaState state : states) {
+        for (int i = 0; i < states.size(); i++) {
+            DfaState state = states.get(i);
             List<Arrow> arrows = new ArrayList<>();
-            for (DfaEdge edge : state.finalEdges()) {
+            for (DfaEdge edge : state.edges()) {
                 arrows.add(new Arrow(edge.targetStateIndex(), false, "",
                         charSets.get(edge.charSetIndex()).toCodePoints()));
             }
-            nodes.add(new Node(state.id(), state.acceptSymbolId(), state.acceptSymbolName(), arrows));
+            int accept = state.accept() ? state.acceptSymbolIndex() : -1;
+            nodes.add(new Node(i, accept, accept == -1 ? "" : symbolName.apply(accept), arrows));
         }
         return render(nodes);
     }

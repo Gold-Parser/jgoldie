@@ -7,6 +7,7 @@ import com.semitwist.goldie.grmc.ast.CharSetResolver;
 import com.semitwist.goldie.grmc.ast.GrammarAstBuilder;
 import com.semitwist.goldie.grmc.ast.GrammarModel;
 import com.semitwist.goldie.grmc.dfa.DfaGenerator;
+import com.semitwist.goldie.grmc.dfa.DfaMinimizer;
 import com.semitwist.goldie.grmc.dfa.DfaResult;
 import com.semitwist.goldie.grmc.lalr.LalrGenerator;
 import com.semitwist.goldie.grmc.lalr.LalrResult;
@@ -71,9 +72,12 @@ public final class GrammarCompiler {
         }
         timed("Generating rules", () -> tables.assignRules(model, options.goldCompatibility()));
 
-        DfaResult dfa = timed("Generating lexer DFA", () -> new DfaGenerator(
+        DfaResult generated = timed("Generating lexer DFA", () -> new DfaGenerator(
                 model.terminals(), builder.charSetResolver(), model.caseSensitive(), model.useAnsiMapping(),
                 diagnostics, root, id -> tables.symbols().get(id).name()).generate());
+        DfaResult dfa = options.minimizeDfa()
+                ? timed("Minimizing lexer DFA", () -> DfaMinimizer.minimize(generated))
+                : generated;
 
         LalrResult lalr = timed("Generating LALR table", () -> new LalrGenerator(
                 tables.symbols(), tables.rules(), tables.startSymbolIndex(), SymbolTables.EOF,
@@ -89,9 +93,9 @@ public final class GrammarCompiler {
         Language language = assemble(model, tables, dfa, lalr, filename);
         Optional<CompilationResult.DebugInfo> debug = options.keepDebugInfo()
                 ? Optional.of(new CompilationResult.DebugInfo(
-                        DotWriter.nfa(dfa.nfaStates()), DotWriter.dfa(dfa.dfaStates(), dfa.charSets())))
+                        DotWriter.nfa(dfa.nfaStates()), DotWriter.dfa(dfa.table(), dfa.charSets(), id -> tables.symbols().get(id).name())))
                 : Optional.empty();
-        return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), debug);
+        return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), generated.table().size(), debug);
     }
 
     private static ParseResult parse(String grammarText, String filename) {

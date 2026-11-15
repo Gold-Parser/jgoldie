@@ -30,6 +30,8 @@ public final class GrmcCommand implements Command {
               -o, --out <filename>  Output filename (default: '<grammar file w/o path or extension>.cgt')
               -v, --verbose         Verbose, displays progress and timings for each step
               --gold                Imitate GOLD's output as closely as possible
+              --minimize            Merge lexer DFA states that cannot be told apart. The lexer behaves exactly
+                                    the same (including where it reports errors) with a smaller table.
               --dot                 Output lexer's NFA and DFA to Graphviz DOT format
             """;
 
@@ -45,7 +47,7 @@ public final class GrmcCommand implements Command {
         Options options;
         try {
             options = new Options().flag("help", null).value("out", "-o").flag("verbose", "-v")
-                    .flag("gold", null).flag("dot", null).parse(args);
+                    .flag("gold", null).flag("minimize", null).flag("dot", null).parse(args);
         } catch (Options.UsageException e) {
             return usageError(err, e.getMessage());
         }
@@ -65,6 +67,7 @@ public final class GrmcCommand implements Command {
 
         CompilerOptions compilerOptions = CompilerOptions.defaults()
                 .withGoldCompatibility(options.isSet("gold"))
+                .withMinimizedDfa(options.isSet("minimize"))
                 .withDebugInfo(dot)
                 .withProgress(verbose ? out::println : null);
         try {
@@ -76,7 +79,9 @@ public final class GrmcCommand implements Command {
             if (verbose) {
                 Language language = result.language();
                 out.println("Number of NFA States:  " + result.nfaStateCount());
-                out.println("Number of DFA States:  " + language.dfaStates().size());
+                out.println("Number of DFA States:  " + language.dfaStates().size()
+                        + (options.isSet("minimize")
+                                ? " (minimized from " + result.unminimizedDfaStateCount() + ")" : ""));
                 out.println("Number of LALR States: " + language.lalrStates().size());
             }
             if (dot) {

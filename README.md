@@ -33,7 +33,7 @@ CgtWriter.save(language, Path.of("calc.cgt"));      // optional: write a .cgt fo
 ```
 
 ```
-java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --dot also available
+java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --dot also available
 ```
 
 Tools look for languages in `./lang` (override with `--lang-dir` or `-Dgoldie.lang.dir=...`).
@@ -131,6 +131,14 @@ to the GOLD-produced `.cgt` files, in normal and `--gold` mode (`LanguageEquival
 numbering and DFA minimisation do not matter). The compiler also compiles its own meta-grammar (`grm.grm`) into a parser that
 produces identical trees for every bundled grammar. Symbol numbers are not byte-identical to GOLD's: GOLD sorts symbol names
 with a culture-aware comparison (for example `-` before `(`), which the original D tool did not reproduce either.
+
+Optional DFA minimization (`--minimize`, or `CompilerOptions.withMinimizedDfa(true)`; off by default): states of the lexer DFA that cannot be told
+apart are merged, using partition refinement (`DfaMinimizer`). The original D compiler left this step unimplemented. It is exact, not approximate: two states
+are merged only if they accept the same terminal and agree, for every character, on whether there is a transition and where it leads. This is stricter than
+"accepts the same strings" on purpose, because the lexer's error token covers everything consumed before it got stuck, so states that lead nowhere are kept
+and error tokens do not move. Results: `tmpl` 13 to 11 states, `grm` 38 to 34, `grmp` 47 to 43, `dlex` 737 to 686 (the GOLD-built `dlex.cgt` has 724); `calc` is already
+minimal. The step takes about 30 ms for `dlex`. The saved `.cgt` gets only slightly smaller (about 1% for `dlex`), because the character-set table dominates the
+file; the benefit is a smaller table for engines that load it. `--dot` shows the minimized automaton and `-v` reports "(minimized from N)". It combines with `--gold`.
 
 Differences from the D compiler (all deliberate):
 
@@ -298,11 +306,14 @@ the real engine and compares it with the `.pgt` output. If one fails, the likely
 
 ## Verification
 
-- 360 JUnit 5 tests (334 of them have been run; see the Pebble section for the other 26) (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
+- 384 JUnit 5 tests (358 of them have been run; see the Pebble section for the other 26) (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
   **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF
   are covered; the compiler tests cover keyword-vs-identifier priority, case and ANSI mapping, set arithmetic, regex features,
   conflicts, every diagnostic, 20,000-character literals and `{All Valid}`-sized sets, plus the GOLD-equivalence checks above.
+  The DFA minimizer is tested for identical behaviour (an equivalence walk of both tables and a fuzz test that compares tokens, positions and error tokens of
+  thousands of random inputs), for minimality (an independent table-filling implementation must find exactly as many groups of indistinguishable states as the
+  minimizer leaves), and by checking that deliberately broken minimizers make those tests fail.
   The template tests include a round trip that writes out every table of `calc`, `grm`, `tmpl` and `dlex` through every block type, reads the text back
   into a `Language`, and requires it to equal the original; all eleven shipped templates are expanded for four grammars and checked for unexpanded
   variables; and the Kessels C arrays are checked for declared size against actual entries.

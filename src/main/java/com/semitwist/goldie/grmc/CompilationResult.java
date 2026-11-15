@@ -7,9 +7,11 @@ import java.util.Optional;
  * A successfully compiled grammar. Warnings (if any) are in {@link #diagnostics()}.
  *
  * @param nfaStateCount number of states in the lexer's NFA before conversion to a DFA
+ * @param unminimizedDfaStateCount number of DFA states as generated; equal to the language's own count unless the DFA was minimized
  * @param debug         DOT diagrams, present only if {@link CompilerOptions#keepDebugInfo()} was set
  */
-public record CompilationResult(Language language, Diagnostics diagnostics, int nfaStateCount, Optional<DebugInfo> debug) {
+public record CompilationResult(Language language, Diagnostics diagnostics, int nfaStateCount,
+                                int unminimizedDfaStateCount, Optional<DebugInfo> debug) {
 
     /** Graphviz DOT descriptions of the lexer automata. */
     public record DebugInfo(String nfaDot, String dfaDot) {}

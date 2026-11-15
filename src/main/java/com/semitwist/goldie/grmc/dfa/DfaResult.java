@@ -10,13 +10,11 @@ public record DfaResult(
         List<DfaState> table,
         List<CharSet> charSets,
         int initialState,
-        List<NfaState> nfaStates,
-        List<RawDfaState> dfaStates) {
+        List<NfaState> nfaStates) {
 
     public DfaResult {
         table = List.copyOf(table);
         charSets = List.copyOf(charSets);
         nfaStates = List.copyOf(nfaStates);
-        dfaStates = List.copyOf(dfaStates);
     }
 }

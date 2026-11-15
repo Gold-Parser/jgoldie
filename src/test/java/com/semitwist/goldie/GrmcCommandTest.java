@@ -122,6 +122,57 @@ class GrmcCommandTest {
     }
 
     @Test
+    void minimizeShrinksTheLexerTableAndSaysSo() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path plainFile = dir.resolve("plain.cgt");
+            Path smallFile = dir.resolve("small.cgt");
+            Outcome plain = run("grmc", "lang/tmpl.grm", "-v", "-o", plainFile.toString());
+            Outcome small = run("grmc", "lang/tmpl.grm", "-v", "--minimize", "-o", smallFile.toString());
+            assertEquals(0, plain.code(), plain.err());
+            assertEquals(0, small.code(), small.err());
+
+            assertTrue(plain.out().contains("Number of DFA States:  13"), plain.out());
+            assertFalse(plain.out().contains("minimized"), "off unless asked for: " + plain.out());
+            assertFalse(plain.out().contains("Minimizing"), plain.out());
+            assertTrue(small.out().contains("Minimizing lexer DFA...done"), small.out());
+            assertTrue(small.out().contains("Number of DFA States:  11 (minimized from 13)"), small.out());
+
+            var before = new CgtLanguageLoader().load(plainFile);
+            var after = new CgtLanguageLoader().load(smallFile);
+            assertEquals(13, before.dfaStates().size());
+            assertEquals(11, after.dfaStates().size());
+            assertFalse(LanguageEquivalence.difference(after, before).isPresent());
+            assertEquals(before.lalrStates(), after.lalrStates());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void minimizeIsDescribedInTheHelp() {
+        Outcome o = run("grmc", "--help");
+        assertTrue(o.out().contains("--minimize"), o.out());
+        assertTrue(o.out().contains("Merge lexer DFA states"), o.out());
+    }
+
+    @Test
+    void minimizeAlsoShrinksTheDotDiagramAndWorksWithGold() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path cgt = dir.resolve("t.cgt");
+            Outcome o = run("grmc", "lang/tmpl.grm", "--minimize", "--gold", "--dot", "-o", cgt.toString());
+            assertEquals(0, o.code(), o.err());
+            String dot = Files.readString(Path.of(cgt + ".dfa.dot"));
+            long states = java.util.regex.Pattern.compile("\"S_(\\d+)[\":]").matcher(dot).results()
+                    .map(m -> m.group(1)).distinct().count();
+            assertEquals(11, states);
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
     void badUsageIsRejected() {
         assertEquals(0, run("grmc").code());
         assertEquals(0, run("grmc", "--help").code());
