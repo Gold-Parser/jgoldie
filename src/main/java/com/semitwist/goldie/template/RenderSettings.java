@@ -11,7 +11,8 @@ public record RenderSettings(
         return new RenderSettings(IdCase.PROPER, "_", "Symbol", "Rule", "", "..");
     }
 
-    RenderSettings with(TemplateNode.Setting setting) {
+    /** These settings changed as the given tag says. */
+    public RenderSettings with(TemplateNode.Setting setting) {
         String value = setting.value();
         return switch (setting.type()) {
             case ID_CASE -> new RenderSettings(IdCase.parse(value), idSeparator, symbolPrefix, rulePrefix, delimiter, rangeChars);
@@ -23,7 +24,8 @@ public record RenderSettings(
         };
     }
 
-    RenderSettings withAll(Iterable<TemplateNode.Setting> settings) {
+    /** These settings changed by each of the tags in turn. */
+    public RenderSettings withAll(Iterable<TemplateNode.Setting> settings) {
         RenderSettings result = this;
         for (TemplateNode.Setting setting : settings) {
             result = result.with(setting);
@@ -32,7 +34,7 @@ public record RenderSettings(
     }
 
     /** The part of the settings that determines the generated identifiers. */
-    IdentifierSettings identifierSettings() {
+    public IdentifierSettings identifierSettings() {
         return new IdentifierSettings(idCase, idSeparator, symbolPrefix, rulePrefix);
     }
 }

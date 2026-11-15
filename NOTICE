@@ -12,3 +12,5 @@ calc.cgt.txt reference dump) come unchanged from the original distribution.
 The files under templates/ are the GOLD Parser Builder program templates supplied with this project. They were written by the
 authors named in each file's ##AUTHOR tag (Devin Cook, Robert van Loenhout, J.C. Kessels, Joern Bungartz, Mathew Hounsell and others)
 and are included as test inputs and samples; check their licence terms before redistributing them.
+
+Pebble templates are rendered with the Pebble library (https://pebbletemplates.io, BSD 3-Clause), a dependency of this project.

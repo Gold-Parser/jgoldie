@@ -57,6 +57,20 @@ class ProgramTemplateParserTest {
     }
 
     @Test
+    void systemVersionIsAnInformativeHeaderField() {
+        assertEquals("GOLD 5.0", parse("##SYSTEM-VERSION 'GOLD 5.0'\nx\n").header().systemVersion());
+        assertEquals("v2", parse("##system-version   v2   \nx\n").header().systemVersion(), "tags are case-insensitive");
+        assertEquals("", parse("x\n").header().systemVersion(), "empty when absent");
+        // It describes the template only; it produces no output and has no other effect.
+        assertEquals(1, parse("##SYSTEM-VERSION '5'\nx\n").nodes().size());
+        assertTrue(parse("##SYSTEM-VERSION '5'\nx\n").warnings().isEmpty());
+        assertTrue(error("##SYMBOLS\n##SYSTEM-VERSION '5'\n##END-SYMBOLS\n").contains("template header tag"));
+        for (String name : ALL_TEMPLATES) {
+            assertEquals("", Fixtures.loadTemplate(name).header().systemVersion(), name + " does not declare one");
+        }
+    }
+
+    @Test
     void notesKeepBlankLines() {
         String notes = Fixtures.loadTemplate("Delphi_-_Rai_Engine").header().notes();
         assertTrue(notes.contains("by Alexandre Rai\n\nCan load compiled syntax"), notes);

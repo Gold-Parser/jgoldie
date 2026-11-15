@@ -46,10 +46,23 @@ class SkeletonCommandTest {
     void infoDescribesATemplateWithoutGeneratingAnything() {
         Outcome o = run("skeleton", "--info", "templates/C-Sharp_-_Calitha.pgt");
         assertEquals(0, o.code(), o.err());
-        assertTrue(o.out().contains("Template       : C# - Calitha Engine"), o.out());
-        assertTrue(o.out().contains("File extension : cs"), o.out());
-        assertTrue(o.out().contains("ID case        : UPPER"), o.out());
-        assertTrue(o.out().contains("Notes:\n  This template creates the constants"), o.out());
+        // println ends lines with the platform's separator (CRLF on Windows), so compare with LF.
+        String out = o.out().replace("\r\n", "\n");
+        assertTrue(out.contains("Template       : C# - Calitha Engine"), out);
+        assertTrue(out.contains("File extension : cs"), out);
+        assertTrue(out.contains("ID case        : UPPER"), out);
+        assertTrue(out.contains("Notes:\n  This template creates the constants"), out);
+    }
+
+    @Test
+    void infoShowsTheSystemVersion() throws Exception {
+        inTempDir(dir -> {
+            Path template = dir.resolve("v.pgt");
+            Files.writeString(template, "##TEMPLATE-NAME 'T'\n##SYSTEM-VERSION 'GOLD 5.0'\nx\n");
+            Outcome o = run("skeleton", "--info", template.toString());
+            assertEquals(0, o.code(), o.err());
+            assertTrue(o.out().replace("\r\n", "\n").contains("System version : GOLD 5.0\n"), o.out());
+        });
     }
 
     @Test

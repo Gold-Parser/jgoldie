@@ -55,8 +55,9 @@ Tests run from the project root because they read `lang/`.
 | `goldie.grmc.ast` | What a `.grm` file defines: `GrammarModel`, immutable regex AST, `GrammarAstBuilder`, built-in character sets, `NameTable` |
 | `goldie.grmc.nfa` / `.dfa` | Regex to NFA (Thompson), case / ANSI `CharacterMapping`s, epsilon closures; subset construction to the lexer DFA |
 | `goldie.grmc.lalr` | LR(0) automaton, FIRST/nullable analysis, lookahead derivation, conflict reporting, action table |
-| `goldie.template` | `.pgt` program templates: `ProgramTemplate` (parse), `CodeGenerator` (expand), block bindings, identifier generation |
-| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `SkeletonCommand`, `CgtDumper`, tree formatters |
+| `goldie.template` | `.pgt` program templates (and the case styles behind the Pebble filters): `ProgramTemplate` (parse), `CodeGenerator` (expand), block bindings, identifier generation |
+| `goldie.pebble` | Pebble templates: `PebbleCodeGenerator`, `PebbleModel` (the variables), `GoldieExtension` (filters and functions), `PgtToPebbleConverter`, `PebbleTemplateSource` |
+| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `SkeletonCommand`, `PebbleCommand`, `PgtToPebbleCommand`, `CgtDumper`, tree formatters |
 | `goldie.samples` | Calculator and generic-parse samples |
 
 ## Design: patterns and principles
@@ -205,6 +206,89 @@ Behaviour that the format description does not specify, which I chose by judgmen
 8. **XML encoding** escapes `& < > " '` and writes anything outside printable ASCII as `&#N;`.
 9. Variable names are case-insensitive. Parameter variables (`%Name%`, `%Version%`...) exist only inside `##PARAMETERS`, as described.
 
+## Pebble templates
+
+[Pebble](https://pebbletemplates.io) is a general-purpose template engine. Compared with `.pgt` it has conditionals, macros, includes,
+filters and expressions, so it can describe code generators that the `.pgt` format cannot. Goldie renders Pebble templates with the tables
+of any `Language`:
+
+```java
+PebbleTemplateSource template = PebbleTemplateSource.load(Path.of("constants.peb"));
+String code = new PebbleCodeGenerator().generate(template, language);
+```
+
+```
+java -jar target/goldie-*.jar pebble constants.peb lang/calc.grm -o Calc.java      # --info, --eol, --charset, --id-case ...
+java -jar target/goldie-*.jar pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
+```
+
+A template is ordinary Pebble. HTML auto-escaping is off (the output is code), and unknown variables are an error unless you pass `--lenient`
+(or `withStrictVariables(false)`). Pebble's default of removing the first newline after a tag applies, so
+`{% for r in rules %}`, a body line and `{% endfor %}` each on their own line produce just the body lines.
+
+```
+{% for symbol in symbols %}
+public static final int {{ symbol.name | KebabUpperCase }} = {{ symbol.index }};
+{% endfor %}
+```
+
+**Variables.** Everything is a plain map, list, string, integer or boolean (`PebbleModel` documents it in full):
+
+| Variable | Contents |
+|---|---|
+| `grammar` | `name`, `version`, `author`, `about` (and `...Xml`), `caseSensitive`, `startSymbol`, `startSymbolName`, `filename` |
+| `output` | `file`, `fileBase`, `filePath`, `path` (empty unless an output file is given) |
+| `symbols[]` | `index`, `indexPadded`, `kind`, `kindName`, `name`, `nameXml`, `description`, `descriptionXml`, `id`, `idPadded`, `words` |
+| `rules[]` | `index`, `indexPadded`, `nonterminalIndex`, `nonterminal`, `symbolCount`, `symbolIndices`, `description`, `descriptionXml`, `id`, `idPadded`, `words` |
+| `charSets[]` | `index`, `count`, `chars` (code points), `ranges[]` (`start`, `end`), `xml` |
+| `dfa` | `initialState`, `states[]` (`index`, `acceptIndex`, `edgeCount`, `edges[]` with `charSetIndex`, `target`) |
+| `lalr` | `initialState`, `states[]` (`index`, `actionCount`, `actions[]` with `action`, `actionName`, `symbolIndex`, `value`) |
+
+`id` uses the identifier settings of the generator (`--id-case`, `--id-separator`, `--symbol-prefix`, `--rule-prefix`; defaults as for `.pgt`).
+
+**Filters.** Names are case-sensitive. The first three change letters only; the others split the text into words (runs of letters and digits, also
+split where capitalisation changes) and join them. Text made only of punctuation, like the terminal `+`, becomes the names of the characters.
+
+| Filter | `Add Exp` | `XMLParser` | `--` |
+|---|---|---|---|
+| `ProperCase` | `Add Exp` | `Xmlparser` | `--` |
+| `Uppercase` | `ADD EXP` | `XMLPARSER` | `--` |
+| `Lowercase` | `add exp` | `xmlparser` | `--` |
+| `PascalCase` | `AddExp` | `XmlParser` | `Minusminus` |
+| `CamelCase` | `addExp` | `xmlParser` | `minusminus` |
+| `KebabCase` | `add-exp` | `xml-parser` | `minusminus` |
+| `KebabUpperCase` | `ADD-EXP` | `XML-PARSER` | `MINUSMINUS` |
+
+A list is treated as its words, so `{{ rule.words | PascalCase }}` works. **Functions:** `identifiers(idCase, separator, symbolPrefix, rulePrefix)`
+(the identifiers a `.pgt` template would generate, with unique names and padding) and `rangeList(charSetIndex, rangeChars, delimiter)`.
+
+**Descriptive fields.** A Pebble template can carry the same descriptive fields as a `.pgt` template as comment lines at the very start of the file,
+for example `{# @template-name: ... #}`, `{# @language: ... #}`, `{# @system-version: ... #}`, `{# @file-extension: java #}` (also `engine-name`, `author`,
+`notes`). They are removed before the template is compiled; `pebble --info` shows them and the file extension names the default output file.
+
+**Converting a `.pgt` template.** `pgt2pebble` produces a Pebble template that renders to the same text as the original: blocks become `for` loops,
+every `%Variable%` becomes the expression it means in its block, `%Delimiter%` becomes `loop.last ? ... : ...`, and the `##ID-*` settings (also those set inside a
+block) become `identifiers(...)` calls. Literal `{{`, `{%` and `{#` in the code being generated are escaped, and tags are written so that Pebble's newline trimming
+cannot change the output. A setting that cannot be written as a Pebble string (a delimiter containing a backslash, or both kinds of quote) is reported
+if, and only if, the template uses it.
+
+**`##SYSTEM-VERSION`.** `.pgt` templates may declare `##SYSTEM-VERSION 'text'`, the name of the GOLD Parser engine the template is designed for.
+Like the other descriptive tags it is informative for now (it may later be used to categorize templates): it is available as
+`TemplateHeader.systemVersion()`, shown by `skeleton --info`, and carried through conversion. (The format description attributes that sentence to `##ENGINE-NAME`;
+both tags exist side by side here.)
+
+**Packaging.** Pebble 3.2.2 (`io.pebbletemplates:pebble`) is a dependency; `mvn package` copies it and its dependencies to `target/lib`, which the jar's manifest names,
+so `java -jar target/goldie-*.jar` keeps working from that folder. SLF4J may print a "no providers" notice; add a binding such as `slf4j-simple` to silence it.
+
+**What has and has not been checked.** The case styles, the data model, directive parsing, `##SYSTEM-VERSION`, the converter's output text and the
+`pgt2pebble` command are covered by tests that run without Pebble. The converter was also checked by evaluating its output with a small interpreter for the
+Pebble subset it emits (not part of this project): for all eleven shipped templates with four grammars, with newline trimming on and off, and for 18 adversarial
+templates (braces next to variables, delimiters, blank lines after tags...), the result equals the `.pgt` generator's output exactly. **The code that calls the real Pebble engine
+(`PebbleCodeGenerator`, `GoldieExtension`, `CaseFilter`) was written against the Pebble 3.2 API from memory and has never been run**, because Pebble was not available where this was built. Twenty-six
+tests exercise it (`PebbleEngineTest`, `PebbleEquivalenceTest`, `PebbleCommandTest`); the most important is `PebbleEquivalenceTest`, which renders every converted template with
+the real engine and compares it with the `.pgt` output. If one fails, the likely causes are the exact package or signature of a Pebble interface (`Filter.apply`,
+`Function.execute`) or Pebble's newline trimming.
+
 ## What is not ported
 
 - **`altercgt`**, **`gendocs`**, **`updateServerDocs`**: auxiliary tools (`gendocs` / `updateServerDocs` are for the author's website).
@@ -214,7 +298,7 @@ Behaviour that the format description does not specify, which I chose by judgmen
 
 ## Verification
 
-- 273 JUnit 5 tests (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
+- 360 JUnit 5 tests (334 of them have been run; see the Pebble section for the other 26) (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
   **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF
   are covered; the compiler tests cover keyword-vs-identifier priority, case and ANSI mapping, set arithmetic, regex features,

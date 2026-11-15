@@ -25,11 +25,12 @@ import java.util.Set;
  *       ({@code Rule_Stms} then {@code Rule_Stms2}). Symbols are named before rules.
  * </ul>
  */
-final class IdentifierGenerator {
+public final class IdentifierGenerator {
 
     private IdentifierGenerator() {}
 
-    static Identifiers generate(Language language, IdentifierSettings settings) {
+    /** Generates the identifier of every symbol and rule of the language. */
+    public static Identifiers generate(Language language, IdentifierSettings settings) {
         Map<String, Set<String>> usedByPrefix = new HashMap<>();
 
         List<String> symbolIds = new ArrayList<>(language.symbols().size());
@@ -61,14 +62,15 @@ final class IdentifierGenerator {
     }
 
     /** The symbol's name without the angle brackets that mark non-terminals. */
-    static String plainName(Symbol symbol) {
+    public static String plainName(Symbol symbol) {
         String name = symbol.name();
         boolean bracketed = symbol.type() == SymbolType.NON_TERMINAL && name.length() >= 2
                 && name.startsWith("<") && name.endsWith(">");
         return bracketed ? name.substring(1, name.length() - 1) : name;
     }
 
-    static List<String> words(String name) {
+    /** The words an identifier for {@code name} is made of (before capitalisation). */
+    public static List<String> words(String name) {
         List<String> words = new ArrayList<>();
         StringBuilder word = new StringBuilder();
         StringBuilder special = new StringBuilder();

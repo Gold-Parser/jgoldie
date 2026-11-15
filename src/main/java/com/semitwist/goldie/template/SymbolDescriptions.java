@@ -8,11 +8,11 @@ import com.semitwist.goldie.model.Symbol;
  * The text behind {@code %Description%}, written the way the grammar writes the symbol or rule:
  * {@code <Exp>}, {@code Id}, {@code '+'}, {@code (EOF)}, and {@code <Exp> ::= Id '+' <Exp>}.
  */
-final class SymbolDescriptions {
+public final class SymbolDescriptions {
 
     private SymbolDescriptions() {}
 
-    static String of(Symbol symbol) {
+    public static String of(Symbol symbol) {
         return switch (symbol.type()) {
             case NON_TERMINAL -> "<" + IdentifierGenerator.plainName(symbol) + ">";
             case TERMINAL -> terminal(symbol.name());
@@ -20,7 +20,7 @@ final class SymbolDescriptions {
         };
     }
 
-    static String of(Language language, Rule rule) {
+    public static String of(Language language, Rule rule) {
         StringBuilder sb = new StringBuilder(of(language.symbol(rule.symbolIndex()))).append(" ::=");
         for (int index : rule.subSymbolIndices()) {
             sb.append(' ').append(of(language.symbol(index)));

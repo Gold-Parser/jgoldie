@@ -1,18 +1,18 @@
 package com.semitwist.goldie.template;
 
 /** XML encoding for the {@code .XML} variables. */
-final class XmlText {
+public final class XmlText {
 
     private XmlText() {}
 
     /** Escapes the five XML special characters; anything outside printable ASCII becomes {@code &#N;}. */
-    static String encode(String text) {
+    public static String encode(String text) {
         StringBuilder sb = new StringBuilder(text.length() + 8);
         text.codePoints().forEach(cp -> append(sb, cp));
         return sb.toString();
     }
 
-    static void append(StringBuilder sb, int codePoint) {
+    public static void append(StringBuilder sb, int codePoint) {
         switch (codePoint) {
             case '&' -> sb.append("&amp;");
             case '<' -> sb.append("&lt;");

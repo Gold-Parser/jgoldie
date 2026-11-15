@@ -43,6 +43,7 @@ final class TemplateParser {
     private String templateName = "";
     private String language = "";
     private String engineName = "";
+    private String systemVersion = "";
     private String author = "";
     private String fileExtension = "";
     private String notes = "";
@@ -94,7 +95,7 @@ final class TemplateParser {
             throw error(unclosed.line, "%s block is never closed (missing %s)"
                     .formatted(unclosed.type.startTag(), unclosed.type.endTag()));
         }
-        TemplateHeader header = new TemplateHeader(templateName, language, engineName, author, fileExtension, notes);
+        TemplateHeader header = new TemplateHeader(templateName, language, engineName, systemVersion, author, fileExtension, notes);
         return new ProgramTemplate(source, header, topLevel, warnings);
     }
 
@@ -112,7 +113,7 @@ final class TemplateParser {
 
     private static boolean isKnownTag(String name) {
         return switch (name) {
-            case "TEMPLATE-NAME", "LANGUAGE", "ENGINE-NAME", "AUTHOR", "FILE-EXTENSION", "NOTES", "END-NOTES" -> true;
+            case "TEMPLATE-NAME", "LANGUAGE", "ENGINE-NAME", "SYSTEM-VERSION", "AUTHOR", "FILE-EXTENSION", "NOTES", "END-NOTES" -> true;
             default -> SettingType.forTag(name).isPresent()
                     || BlockType.forStartTag(name).isPresent()
                     || BlockType.forEndTag(name).isPresent();
@@ -144,6 +145,7 @@ final class TemplateParser {
             case "TEMPLATE-NAME" -> templateName = value;
             case "LANGUAGE" -> language = value;
             case "ENGINE-NAME" -> engineName = value;
+            case "SYSTEM-VERSION" -> systemVersion = value;
             case "AUTHOR" -> author = value;
             case "FILE-EXTENSION" -> fileExtension = value.startsWith(".") ? value.substring(1) : value;
             case "NOTES" -> notes = value;

@@ -1,10 +1,7 @@
 package com.semitwist.goldie.tools;
 
 import com.semitwist.goldie.GoldieInfo;
-import com.semitwist.goldie.cgt.CgtLanguageLoader;
 import com.semitwist.goldie.exception.GoldieException;
-import com.semitwist.goldie.grmc.CompilationResult;
-import com.semitwist.goldie.grmc.GrammarCompiler;
 import com.semitwist.goldie.model.Language;
 import com.semitwist.goldie.template.CodeGenerator;
 import com.semitwist.goldie.template.GeneratorOptions;
@@ -12,11 +9,8 @@ import com.semitwist.goldie.template.ProgramTemplate;
 import com.semitwist.goldie.template.RenderSettings;
 import com.semitwist.goldie.template.TemplateHeader;
 import java.io.PrintStream;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 
 /** Creates a skeleton program from a GOLD program template ({@code .pgt}) and a grammar. */
 public final class SkeletonCommand implements Command {
@@ -74,10 +68,10 @@ public final class SkeletonCommand implements Command {
             }
             GeneratorOptions generatorOptions = generatorOptions(options);
             Path grammarFile = Path.of(options.positionals().get(1));
-            Language language = loadGrammar(grammarFile, err);
+            Language language = ToolSupport.loadGrammar(grammarFile, err);
             template.warnings().forEach(err::println);
 
-            Path output = Path.of(options.get("out", defaultOutputName(grammarFile, template)));
+            Path output = Path.of(options.get("out", ToolSupport.defaultOutputName(grammarFile, template.header().fileExtension())));
             new CodeGenerator(generatorOptions).generateToFile(template, language, output);
             out.printf("Saving skeleton program to '%s'%n", output);
             return 0;
@@ -88,37 +82,7 @@ public final class SkeletonCommand implements Command {
     }
 
     private static GeneratorOptions generatorOptions(Options options) {
-        String eol = options.get("eol", "platform").toLowerCase(Locale.ROOT);
-        String separator = switch (eol) {
-            case "lf" -> "\n";
-            case "crlf" -> "\r\n";
-            case "platform" -> System.lineSeparator();
-            default -> throw new IllegalArgumentException("--eol must be lf, crlf or platform, not '" + eol + "'");
-        };
-        Charset charset = StandardCharsets.UTF_8;
-        if (options.isSet("charset")) {
-            charset = Charset.forName(options.get("charset", "UTF-8"));
-        }
-        return new GeneratorOptions(separator, charset);
-    }
-
-    private static Language loadGrammar(Path file, PrintStream err) {
-        if (file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".grm")) {
-            CompilationResult result = new GrammarCompiler().compileFile(file);
-            if (!result.diagnostics().all().isEmpty()) {
-                err.println(result.diagnostics().summary());
-            }
-            return result.language();
-        }
-        return new CgtLanguageLoader().load(file);
-    }
-
-    private static String defaultOutputName(Path grammarFile, ProgramTemplate template) {
-        String name = grammarFile.getFileName().toString();
-        int dot = name.lastIndexOf('.');
-        String base = dot > 0 ? name.substring(0, dot) : name;
-        String extension = template.header().fileExtension();
-        return base + "." + (extension.isEmpty() ? "txt" : extension);
+        return new GeneratorOptions(ToolSupport.lineSeparator(options), ToolSupport.charset(options));
     }
 
     private static void printInfo(ProgramTemplate template, PrintStream out) {
@@ -127,6 +91,7 @@ public final class SkeletonCommand implements Command {
         out.println("Template       : " + header.templateName());
         out.println("Language       : " + header.language());
         out.println("Engine         : " + header.engineName());
+        out.println("System version : " + header.systemVersion());
         out.println("Author         : " + header.author());
         out.println("File extension : " + header.fileExtension());
         out.println("ID case        : " + settings.idCase());
@@ -147,8 +112,6 @@ public final class SkeletonCommand implements Command {
     }
 
     private int usageError(PrintStream err, String message) {
-        err.println(message);
-        err.println("Run with --help to see usage.");
-        return 1;
+        return ToolSupport.usageError(err, message);
     }
 }
