@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.semitwist.goldie.model.Symbol;
+import com.semitwist.goldie.model.SymbolDescriptions;
 import com.semitwist.goldie.model.SymbolType;
 import java.util.LinkedHashMap;
 import java.util.List;

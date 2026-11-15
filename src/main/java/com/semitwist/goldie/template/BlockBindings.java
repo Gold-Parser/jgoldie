@@ -1,5 +1,6 @@
 package com.semitwist.goldie.template;
 
+import com.semitwist.goldie.model.SymbolDescriptions;
 import com.semitwist.goldie.model.CharSet;
 import com.semitwist.goldie.model.DfaEdge;
 import com.semitwist.goldie.model.DfaState;
@@ -111,11 +112,15 @@ final class BlockBindings {
         Language l = c.language();
         Vars v = new Vars()
                 .put("about", l.about()).lazy("about.xml", () -> XmlText.encode(l.about()))
+                .lazy("about.java", () -> JavaEscape.apply(l.about()))
                 .put("author", l.author()).lazy("author.xml", () -> XmlText.encode(l.author()))
+                .lazy("author.java", () -> JavaEscape.apply(l.author()))
                 .put("casesensitive", l.caseSensitive() ? "True" : "False")
                 .put("name", l.name()).lazy("name.xml", () -> XmlText.encode(l.name()))
+                .lazy("name.java", () -> JavaEscape.apply(l.name()))
                 .put("startsymbol", l.startSymbolIndex())
-                .put("version", l.version()).lazy("version.xml", () -> XmlText.encode(l.version()));
+                .put("version", l.version()).lazy("version.xml", () -> XmlText.encode(l.version()))
+                .lazy("version.java", () -> JavaEscape.apply(l.version()));
 
         Path file = c.outputFile();
         String fileName = file == null || file.getFileName() == null ? "" : file.getFileName().toString();
@@ -151,8 +156,10 @@ final class BlockBindings {
                     .put("kind", symbol.type().code())
                     .put("name", IdentifierGenerator.plainName(symbol))
                     .lazy("name.xml", () -> XmlText.encode(IdentifierGenerator.plainName(symbol)))
+                    .lazy("name.java", () -> JavaEscape.apply(IdentifierGenerator.plainName(symbol)))
                     .put("description", description)
                     .lazy("description.xml", () -> XmlText.encode(description))
+                    .lazy("description.java", () -> JavaEscape.apply(description))
                     .build()));
         }
         return rows;
@@ -182,6 +189,7 @@ final class BlockBindings {
                     .put("symbolcount", rule.subSymbolIndices().size())
                     .put("description", description)
                     .lazy("description.xml", () -> XmlText.encode(description))
+                    .lazy("description.java", () -> JavaEscape.apply(description))
                     .build()));
         }
         return rows;

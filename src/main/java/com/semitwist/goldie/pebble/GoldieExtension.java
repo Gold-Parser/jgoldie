@@ -7,6 +7,7 @@ import com.semitwist.goldie.template.IdCase;
 import com.semitwist.goldie.template.IdentifierGenerator;
 import com.semitwist.goldie.template.IdentifierSettings;
 import com.semitwist.goldie.template.Identifiers;
+import com.semitwist.goldie.template.JavaEscape;
 import io.pebbletemplates.pebble.extension.AbstractExtension;
 import io.pebbletemplates.pebble.extension.Filter;
 import io.pebbletemplates.pebble.template.EvaluationContext;
@@ -21,7 +22,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Adds to Pebble what templates for a grammar need.
  *
  * <p>Filters (one per {@link CaseStyle}): {@code ProperCase}, {@code Uppercase}, {@code Lowercase},
- * {@code PascalCase}, {@code CamelCase}, {@code KebabCase} and {@code KebabUpperCase}.
+ * {@code PascalCase}, {@code CamelCase}, {@code KebabCase}, {@code KebabUpperCase}, {@code SnakeCase} and
+ * {@code SnakeUpperCase}; and {@code EscapeJava}, which makes text safe inside a Java string literal or comment
+ * ({@link JavaEscape}).
  *
  * <p>Functions:
  * <ul>
@@ -45,8 +48,9 @@ final class GoldieExtension extends AbstractExtension {
     public Map<String, Filter> getFilters() {
         Map<String, Filter> filters = new LinkedHashMap<>();
         for (CaseStyle style : CaseStyle.values()) {
-            filters.put(style.filterName(), new CaseFilter(style));
+            filters.put(style.filterName(), new TextFilter(style::apply));
         }
+        filters.put("EscapeJava", new TextFilter(JavaEscape::apply));
         return filters;
     }
 

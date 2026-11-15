@@ -10,6 +10,7 @@ import com.semitwist.goldie.grmc.dfa.DfaGenerator;
 import com.semitwist.goldie.grmc.dfa.DfaMinimizer;
 import com.semitwist.goldie.grmc.dfa.DfaResult;
 import com.semitwist.goldie.grmc.lalr.LalrGenerator;
+import com.semitwist.goldie.grmc.lalr.LalrReportWriter;
 import com.semitwist.goldie.grmc.lalr.LalrResult;
 import com.semitwist.goldie.grmc.lalr.ReduceReduceChecker;
 import com.semitwist.goldie.io.SourceReader;
@@ -82,7 +83,7 @@ public final class GrammarCompiler {
         LalrResult lalr = timed("Generating LALR table", () -> new LalrGenerator(
                 tables.symbols(), tables.rules(), tables.startSymbolIndex(), SymbolTables.EOF,
                 tables.terminalCount(), options.goldCompatibility(), diagnostics, root,
-                id -> RuleText.of(tables.symbols(), tables.rules(), id)).generate());
+                id -> RuleText.of(tables.symbols(), tables.rules(), id), options.report()).generate());
         timed("Checking for LALR reduce-reduce conflicts", () -> ReduceReduceChecker.check(
                 lalr.table(), tables.symbols(), id -> RuleText.of(tables.symbols(), tables.rules(), id),
                 diagnostics, root));
@@ -95,7 +96,10 @@ public final class GrammarCompiler {
                 ? Optional.of(new CompilationResult.DebugInfo(
                         DotWriter.nfa(dfa.nfaStates()), DotWriter.dfa(dfa.table(), dfa.charSets(), id -> tables.symbols().get(id).name())))
                 : Optional.empty();
-        return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), generated.table().size(), debug);
+        Optional<String> report = options.report()
+                ? Optional.of(LalrReportWriter.write(language, lalr.analysis().orElseThrow()))
+                : Optional.empty();
+        return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), generated.table().size(), report, debug);
     }
 
     private static ParseResult parse(String grammarText, String filename) {

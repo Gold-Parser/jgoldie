@@ -25,6 +25,8 @@ import java.util.function.UnaryOperator;
  * CamelCase        addExp      xmlParser    minusminus
  * KebabCase        add-exp     xml-parser   minusminus
  * KebabUpperCase   ADD-EXP     XML-PARSER   MINUSMINUS
+ * SnakeCase        add_exp     xml_parser   minusminus
+ * SnakeUpperCase   ADD_EXP     XML_PARSER   MINUSMINUS
  * </pre>
  */
 public enum CaseStyle {
@@ -34,7 +36,9 @@ public enum CaseStyle {
     PASCAL_CASE("PascalCase", text -> joinWords(text, true, "")),
     CAMEL_CASE("CamelCase", text -> joinWords(text, false, "")),
     KEBAB_CASE("KebabCase", text -> joinLower(text, "-").toLowerCase(Locale.ROOT)),
-    KEBAB_UPPER_CASE("KebabUpperCase", text -> joinLower(text, "-").toUpperCase(Locale.ROOT));
+    KEBAB_UPPER_CASE("KebabUpperCase", text -> joinLower(text, "-").toUpperCase(Locale.ROOT)),
+    SNAKE_CASE("SnakeCase", text -> joinLower(text, "_").toLowerCase(Locale.ROOT)),
+    SNAKE_UPPER_CASE("SnakeUpperCase", text -> joinLower(text, "_").toUpperCase(Locale.ROOT));
 
     private final String filterName;
     private final UnaryOperator<String> conversion;

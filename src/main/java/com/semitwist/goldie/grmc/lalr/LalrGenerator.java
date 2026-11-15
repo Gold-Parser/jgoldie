@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.IntFunction;
 
@@ -63,6 +64,7 @@ public final class LalrGenerator {
     private final Diagnostics diagnostics;
     private final Token errorLocation;
     private final IntFunction<String> ruleText;
+    private final boolean collectAnalysis;
 
     private final List<List<Integer>> rulesBySymbol = new ArrayList<>();
     private BitSet[] firstTerminals;
@@ -77,6 +79,15 @@ public final class LalrGenerator {
     public LalrGenerator(List<Symbol> symbols, List<Rule> rules, int startSymbolIndex, int eofSymbolIndex,
                          int terminalCount, boolean goldCompatibility, Diagnostics diagnostics,
                          Token errorLocation, IntFunction<String> ruleText) {
+        this(symbols, rules, startSymbolIndex, eofSymbolIndex, terminalCount, goldCompatibility, diagnostics,
+                errorLocation, ruleText, false);
+    }
+
+    /** @param collectAnalysis also keep the item sets and conflicts in {@link LalrResult#analysis()} */
+    public LalrGenerator(List<Symbol> symbols, List<Rule> rules, int startSymbolIndex, int eofSymbolIndex,
+                         int terminalCount, boolean goldCompatibility, Diagnostics diagnostics,
+                         Token errorLocation, IntFunction<String> ruleText, boolean collectAnalysis) {
+        this.collectAnalysis = collectAnalysis;
         this.rootSymbolId = symbols.size();
         this.startRuleId = rules.size();
         List<Symbol> augmentedSymbols = new ArrayList<>(symbols);
@@ -108,7 +119,8 @@ public final class LalrGenerator {
         Conflicts conflicts = new Conflicts();
         deriveLookaheads(states, conflicts);
         conflicts.report();
-        return new LalrResult(buildTable(states), 0);
+        List<LalrState> table = buildTable(states);
+        return new LalrResult(table, 0, collectAnalysis ? Optional.of(analysisOf(states, conflicts)) : Optional.empty());
     }
 
     // ---- LR(0) automaton -----------------------------------------------------------------------
@@ -292,6 +304,13 @@ public final class LalrGenerator {
             }
         }
 
+        List<LalrAnalysis.ShiftReduceConflict> asList() {
+            List<LalrAnalysis.ShiftReduceConflict> list = new ArrayList<>();
+            reducingRules.forEach((key, ruleIds) -> list.add(
+                    new LalrAnalysis.ShiftReduceConflict((int) (key >> 32), (int) (long) key, ruleIds)));
+            return list;
+        }
+
         void report() {
             reducingRules.forEach((key, ruleIds) -> {
                 int stateId = (int) (key >> 32);
@@ -388,6 +407,29 @@ public final class LalrGenerator {
         }
         item.lookaheads.set(terminal);
         return true;
+    }
+
+    // ---- analysis ------------------------------------------------------------------------------
+
+    private LalrAnalysis analysisOf(List<State> states, Conflicts conflicts) {
+        List<LalrAnalysis.StateInfo> infos = new ArrayList<>(states.size());
+        for (State state : states) {
+            List<LalrAnalysis.Item> items = new ArrayList<>(state.items.size());
+            Map<Integer, Integer> transitions = new TreeMap<>();
+            for (int i = 0; i < state.items.size(); i++) {
+                Item item = state.items.get(i);
+                List<Integer> lookaheads = new ArrayList<>();
+                for (int la = item.lookaheads.nextSetBit(0); la >= 0; la = item.lookaheads.nextSetBit(la + 1)) {
+                    lookaheads.add(la);
+                }
+                items.add(new LalrAnalysis.Item(item.ruleId, item.marker, i < state.kernelSize, lookaheads));
+                if (item.gotoState != null) {
+                    transitions.put(symbolAfterMarker(item), item.gotoState.id);
+                }
+            }
+            infos.add(new LalrAnalysis.StateInfo(state.id, items, transitions));
+        }
+        return new LalrAnalysis(symbols, rules, startRuleId, infos, conflicts.asList());
     }
 
     // ---- final table ---------------------------------------------------------------------------

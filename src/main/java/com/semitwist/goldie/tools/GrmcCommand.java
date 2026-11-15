@@ -32,6 +32,8 @@ public final class GrmcCommand implements Command {
               --gold                Imitate GOLD's output as closely as possible
               --minimize            Merge lexer DFA states that cannot be told apart. The lexer behaves exactly
                                     the same (including where it reports errors) with a smaller table.
+              --report              Write a report of the LALR states, their items and actions, and an explanation
+                                    of every conflict with a shortest input that causes it, to '<output>.report.txt'
               --dot                 Output lexer's NFA and DFA to Graphviz DOT format
             """;
 
@@ -47,7 +49,7 @@ public final class GrmcCommand implements Command {
         Options options;
         try {
             options = new Options().flag("help", null).value("out", "-o").flag("verbose", "-v")
-                    .flag("gold", null).flag("minimize", null).flag("dot", null).parse(args);
+                    .flag("gold", null).flag("minimize", null).flag("report", null).flag("dot", null).parse(args);
         } catch (Options.UsageException e) {
             return usageError(err, e.getMessage());
         }
@@ -68,6 +70,7 @@ public final class GrmcCommand implements Command {
         CompilerOptions compilerOptions = CompilerOptions.defaults()
                 .withGoldCompatibility(options.isSet("gold"))
                 .withMinimizedDfa(options.isSet("minimize"))
+                .withReport(options.isSet("report"))
                 .withDebugInfo(dot)
                 .withProgress(verbose ? out::println : null);
         try {
@@ -75,6 +78,9 @@ public final class GrmcCommand implements Command {
             CompilationResult result = new GrammarCompiler(compilerOptions).compileFile(grammar);
             if (result.diagnostics().all().size() > 0) {
                 out.println(result.diagnostics().summary());
+                if (!options.isSet("report") && hasConflicts(result)) {
+                    out.println("Run again with --report for an explanation of the conflicts.");
+                }
             }
             if (verbose) {
                 Language language = result.language();
@@ -83,6 +89,11 @@ public final class GrmcCommand implements Command {
                         + (options.isSet("minimize")
                                 ? " (minimized from " + result.unminimizedDfaStateCount() + ")" : ""));
                 out.println("Number of LALR States: " + language.lalrStates().size());
+            }
+            if (result.report().isPresent()) {
+                Path reportFile = Path.of(cgt + ".report.txt");
+                out.printf("Saving LALR report to '%s'%n", reportFile);
+                Files.writeString(reportFile, result.report().get(), StandardCharsets.UTF_8);
             }
             if (dot) {
                 writeDot(Path.of(cgt + ".nfa.dot"), result.debug().orElseThrow().nfaDot(), out);
@@ -101,6 +112,11 @@ public final class GrmcCommand implements Command {
             err.println(e.getMessage());
             return 1;
         }
+    }
+
+    private static boolean hasConflicts(CompilationResult result) {
+        return result.diagnostics().all().stream().anyMatch(d ->
+                d.message().startsWith("Shift-Reduce conflict") || d.message().startsWith("Reduce-Reduce conflict"));
     }
 
     private static String defaultOutputName(Path grammar) {

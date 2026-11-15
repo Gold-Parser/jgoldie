@@ -6,11 +6,17 @@ import com.semitwist.goldie.model.Language;
 import com.semitwist.goldie.model.LalrAction;
 import com.semitwist.goldie.model.LalrActionType;
 import com.semitwist.goldie.model.Rule;
+import com.semitwist.goldie.model.Symbol;
+import com.semitwist.goldie.model.SymbolDescriptions;
+import com.semitwist.goldie.model.SymbolType;
 import com.semitwist.goldie.token.Token;
 import com.semitwist.goldie.token.TokenFactory;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 /** The mutable state of one parse (stacks, current LALR state, input cursor) and the primitive moves on it. */
 final class ParserSession {
@@ -33,6 +39,29 @@ final class ParserSession {
     boolean isDone() { return done; }
     void finish() { done = true; }
     SignificantTokenStream input() { return input; }
+
+    /**
+     * What the parser could accept in its current state, for an error message: every terminal with a shift, reduce or
+     * accept action, sorted by how it is written (so the message does not depend on how symbols happen to be
+     * numbered) with the end of input last.
+     */
+    List<String> expectedTerminals() {
+        Set<String> terminals = new TreeSet<>(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
+        boolean endOfInput = false;
+        for (LalrAction action : lang.lalrState(state).actions()) {
+            Symbol symbol = lang.symbol(action.symbolId());
+            if (symbol.type() == SymbolType.EOF) {
+                endOfInput = true;
+            } else if (symbol.type() == SymbolType.TERMINAL) {
+                terminals.add(SymbolDescriptions.of(symbol));
+            }
+        }
+        List<String> expected = new ArrayList<>(terminals);
+        if (endOfInput) {
+            expected.add("end of input");
+        }
+        return expected;
+    }
 
     Optional<LalrAction> actionFor(Token token) {
         return lang.lalrState(state).actionFor(token.symbol().id());

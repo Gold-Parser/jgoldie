@@ -33,7 +33,7 @@ CgtWriter.save(language, Path.of("calc.cgt"));      // optional: write a .cgt fo
 ```
 
 ```
-java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --dot also available
+java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot also available
 ```
 
 Tools look for languages in `./lang` (override with `--lang-dir` or `-Dgoldie.lang.dir=...`).
@@ -177,7 +177,8 @@ java -jar target/goldie-*.jar skeleton templates/C_-_Defines.pgt lang/calc.grm -
 java -jar target/goldie-*.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
 ```
 
-The eleven templates that ship with the Builder are in `templates/`. The format is described in `docs/Template-desc.md` (the newer description, which adds the
+The eleven templates that ship with the Builder, plus a twelfth of our own (`Java_-_Static_Language.pgt`, described below),
+are in `templates/`. The format is described in `docs/Template-desc.md` (the newer description, which adds the
 `##PARAMETERS`, character-set, DFA and LALR blocks) and `docs/Template-desc-older.md` (which has the worked identifier-naming examples); the implementation follows both.
 
 How it works: the template is parsed into an immutable tree of text lines, settings and blocks (`##SYMBOLS ... ##END-SYMBOLS`, nested
@@ -297,16 +298,61 @@ tests exercise it (`PebbleEngineTest`, `PebbleEquivalenceTest`, `PebbleCommandTe
 the real engine and compares it with the `.pgt` output. If one fails, the likely causes are the exact package or signature of a Pebble interface (`Filter.apply`,
 `Function.execute`) or Pebble's newline trimming.
 
+## Error messages, LALR reports, and more code generation
+
+**"Expected" lists in syntax errors.** `UnexpectedTokenException` now also carries `expected()`: descriptions of every
+terminal (and "end of input") the parser's LALR table would have accepted at that point, in the order they are written,
+e.g. `Unexpected /: '/'. Expected: '(', '-', Number`. The message lists at most 10 and then summarises the rest
+(`, ... (6 more)`); `expected()` itself is never shortened. Building the list costs nothing unless the parser actually
+fails, since it only reads the state's own action table.
+
+**`grmc --report`.** Writes `<output>.report.txt`: every LALR state with its kernel and closure items (`bison -v`
+style), its shift/reduce/goto/accept actions, and for every conflict found during generation a plain-language
+explanation plus a *shortest input* that reaches it, e.g. `if Id Id . else` for the classic dangling-else conflict.
+"Shortest" means fewest input tokens, found by Dijkstra's algorithm over the parser's states (`ShortestInputs`), where
+a non-terminal costs as many tokens as the shortest string it can derive - not the fewest grammar symbols, which can
+be a different (and longer) answer. A `.` marks the parser's position; literal terminals are quoted so a literal `.`
+cannot be mistaken for it. `LalrGenerator` can keep its item sets and conflicts as data (`LalrAnalysis`) instead of
+only turning them into diagnostic text; `ReduceReduceChecker.find` likewise returns conflicts as data. Compiling
+without `--report` and hitting conflicts now also prints `Run again with --report for an explanation of the conflicts.`
+The report always uses `\n` regardless of platform, so its text is identical on every operating system (checked by
+running the test suite with the line separator forced to `\r\n` as well as the normal `\n`).
+Verified against the real parse tables, not just by reading the report's text: for several grammars with real
+conflicts (dangling-else, ambiguous expression grammars, a grammar where the cheapest route needs more grammar symbols
+but fewer tokens, and the bundled `testConflicts.grm`), each shortest input is replayed through the actual LALR tables
+and must both reach the reported state and have no valid shorter alternative (checked by exhaustive search up to that
+length).
+
+**Java templates and seven-to-nine case filters.** `CaseStyle` (used by both `.pgt`'s `%ID%` and Pebble's filters) grew
+`SnakeCase` and `SnakeUpperCase` alongside the requested `ProperCase`, `Uppercase`, `Lowercase`, `PascalCase`,
+`CamelCase`, `KebabCase` and `KebabUpperCase`. `JavaEscape` (new) escapes text for a Java string literal or comment -
+doubled backslashes (which also defuses `\u0041`-style sequences so they survive even inside a comment), short
+escapes for quotes and control characters, octal for the rest, and `\uXXXX` for anything outside printable ASCII.
+It is exposed as the `EscapeJava` Pebble filter and as `.Java` variables in `.pgt` templates (`%Name.Java%`,
+`%Description.Java%`, etc., alongside the existing `.XML` ones), with the matching conversions in `pgt2pebble`.
+Checked against the real `javac`, not just by reading escaped output: 400+ random strings (nested quotes, raw
+backslashes, surrogate pairs, control characters, text that looks like a comment terminator) are escaped, embedded as
+Java string literals *and* as comments in a generated source file, compiled with the JDK compiler, and read back -
+every one must equal the original exactly.
+
+**A Java "static language" template**, `templates/Java_-_Static_Language.pgt`, the Java counterpart of the original
+Goldie's `staticlang`: it embeds a compiled grammar in one Java class, built with `Language.Builder`, so a program
+needs no `.cgt` file at startup (`Calc.language()`, `Calc.engine()`, `Calc.parse(text)`, `Calc.SYMBOL_xxx`/`Calc.RULE_xxx`
+constants). Every DFA and LALR state becomes its own method, because the JVM limits a method to 64 KB; this was
+checked against `dlex.cgt` (724 DFA states, 202 LALR states, the resulting source is over a megabyte), which compiles
+and runs correctly. Checked against the real `javac` for both `calc` and `dlex`: the generated source is compiled, the
+class is loaded and exercised through reflection, and it parses correctly and raises the new "Expected" list on bad
+input.
+
 ## What is not ported
 
 - **`altercgt`**, **`gendocs`**, **`updateServerDocs`**: auxiliary tools (`gendocs` / `updateServerDocs` are for the author's website).
-- **`staticlang` and the generated "static" language modules** (`goldie.langs.*`, `calculatorStatic`): these generate D code that uses D
-  compile-time features and have no Java equivalent. The dynamic engine covers the same use cases.
 - The tutorial text under `tutorial/` is not included.
 
 ## Verification
 
-- 384 JUnit 5 tests (358 of them have been run; see the Pebble section for the other 26) (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
+- 426 JUnit 5 tests (400 of them have been run; see the Pebble section for the other 26, which need the real Pebble engine)
+  (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
   **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF
   are covered; the compiler tests cover keyword-vs-identifier priority, case and ANSI mapping, set arithmetic, regex features,

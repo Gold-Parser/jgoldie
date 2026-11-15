@@ -42,7 +42,7 @@ public final class LalrParser implements Parser {
         while (!session.isDone()) {
             Token lookahead = input.peek();
             LalrAction action = session.actionFor(lookahead)
-                    .orElseThrow(() -> new UnexpectedTokenException(lookahead));
+                    .orElseThrow(() -> new UnexpectedTokenException(lookahead, session.expectedTerminals()));
             handlers.get(action.type()).handle(session, action, lookahead);
         }
         return session.result();

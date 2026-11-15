@@ -11,7 +11,7 @@ import com.semitwist.goldie.model.Symbol;
 import com.semitwist.goldie.template.IdentifierGenerator;
 import com.semitwist.goldie.template.IdentifierSettings;
 import com.semitwist.goldie.template.Identifiers;
-import com.semitwist.goldie.template.SymbolDescriptions;
+import com.semitwist.goldie.model.SymbolDescriptions;
 import com.semitwist.goldie.template.XmlText;
 import java.io.File;
 import java.nio.file.Path;

@@ -193,12 +193,16 @@ public final class PgtToPebbleConverter {
                 case PARAMETERS -> {
                     put(v, "name", "grammar.name");
                     put(v, "name.xml", "grammar.nameXml");
+                    put(v, "name.java", "grammar.name | EscapeJava");
                     put(v, "version", "grammar.version");
                     put(v, "version.xml", "grammar.versionXml");
+                    put(v, "version.java", "grammar.version | EscapeJava");
                     put(v, "author", "grammar.author");
                     put(v, "author.xml", "grammar.authorXml");
+                    put(v, "author.java", "grammar.author | EscapeJava");
                     put(v, "about", "grammar.about");
                     put(v, "about.xml", "grammar.aboutXml");
+                    put(v, "about.java", "grammar.about | EscapeJava");
                     put(v, "casesensitive", "grammar.caseSensitive ? 'True' : 'False'");
                     put(v, "startsymbol", "grammar.startSymbol");
                     put(v, "outputfile", "output.file");
@@ -221,8 +225,10 @@ public final class PgtToPebbleConverter {
                     put(v, "kind", "symbol.kind");
                     put(v, "name", "symbol.name");
                     put(v, "name.xml", "symbol.nameXml");
+                    put(v, "name.java", "symbol.name | EscapeJava");
                     put(v, "description", "symbol.description");
                     put(v, "description.xml", "symbol.descriptionXml");
+                    put(v, "description.java", "symbol.description | EscapeJava");
                     return new Shape("symbol", "symbols", v);
                 }
                 case RULE_TABLE -> {
@@ -240,6 +246,7 @@ public final class PgtToPebbleConverter {
                     put(v, "symbolcount", "rule.symbolCount");
                     put(v, "description", "rule.description");
                     put(v, "description.xml", "rule.descriptionXml");
+                    put(v, "description.java", "rule.description | EscapeJava");
                     return new Shape("rule", "rules", v);
                 }
                 case RULE_SYMBOLS -> {

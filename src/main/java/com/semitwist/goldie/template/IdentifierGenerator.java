@@ -3,6 +3,7 @@ package com.semitwist.goldie.template;
 import com.semitwist.goldie.model.Language;
 import com.semitwist.goldie.model.Rule;
 import com.semitwist.goldie.model.Symbol;
+import com.semitwist.goldie.model.SymbolDescriptions;
 import com.semitwist.goldie.model.SymbolType;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,10 +64,7 @@ public final class IdentifierGenerator {
 
     /** The symbol's name without the angle brackets that mark non-terminals. */
     public static String plainName(Symbol symbol) {
-        String name = symbol.name();
-        boolean bracketed = symbol.type() == SymbolType.NON_TERMINAL && name.length() >= 2
-                && name.startsWith("<") && name.endsWith(">");
-        return bracketed ? name.substring(1, name.length() - 1) : name;
+        return SymbolDescriptions.plainName(symbol);
     }
 
     /** The words an identifier for {@code name} is made of (before capitalisation). */

@@ -47,7 +47,7 @@ class LalrParserTest {
     @Test
     void reportsUnexpectedTokensWithPosition() {
         UnexpectedTokenException e = assertThrows(UnexpectedTokenException.class, () -> calc.parse("10 + / 20", "f.calc"));
-        assertEquals("f.calc(1:6): Unexpected /: '/'", e.getMessage());
+        assertEquals("f.calc(1:6): Unexpected /: '/'. Expected: '(', '-', Number", e.getMessage());
         assertEquals("/", e.token().name());
     }
 
@@ -55,7 +55,7 @@ class LalrParserTest {
     void positionsOnLaterLinesAreCorrect() {
         UnexpectedTokenException e = assertThrows(UnexpectedTokenException.class,
                 () -> calc.parse("1 +\n2 3", "f.calc"));
-        assertEquals("f.calc(2:3): Unexpected Number: '3'", e.getMessage());
+        assertEquals("f.calc(2:3): Unexpected Number: '3'. Expected: ')', '*', '+', '-', '/', end of input", e.getMessage());
     }
 
     @Test
