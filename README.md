@@ -3,7 +3,8 @@
 A Java 21 port of [Goldie](http://www.semitwist.com/goldie), the GOLD Parser engine originally written in D.
 It loads grammars compiled by GOLD Parser Builder (`.cgt` files), tokenizes source text with the grammar's DFA,
 parses it with its LALR tables, and gives you a parse tree. It also includes a **grammar compiler** that turns
-`.grm` grammar definitions into those tables, so GOLD Parser Builder is not required.
+`.grm` grammar definitions into those tables, so GOLD Parser Builder is not required, and a **program template**
+engine that turns a grammar into source code (constants, tables, parser skeletons) from GOLD `.pgt` templates.
 
 ```java
 GoldEngine engine = GoldEngine.fromCgt(Path.of("lang/calc.cgt"));
@@ -54,7 +55,8 @@ Tests run from the project root because they read `lang/`.
 | `goldie.grmc.ast` | What a `.grm` file defines: `GrammarModel`, immutable regex AST, `GrammarAstBuilder`, built-in character sets, `NameTable` |
 | `goldie.grmc.nfa` / `.dfa` | Regex to NFA (Thompson), case / ANSI `CharacterMapping`s, epsilon closures; subset construction to the lexer DFA |
 | `goldie.grmc.lalr` | LR(0) automaton, FIRST/nullable analysis, lookahead derivation, conflict reporting, action table |
-| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `CgtDumper`, tree formatters |
+| `goldie.template` | `.pgt` program templates: `ProgramTemplate` (parse), `CodeGenerator` (expand), block bindings, identifier generation |
+| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `SkeletonCommand`, `CgtDumper`, tree formatters |
 | `goldie.samples` | Calculator and generic-parse samples |
 
 ## Design: patterns and principles
@@ -150,6 +152,59 @@ Known discrepancy: the shipped `tmpl.cgt` contains only `0x9F-0xFF` of the high 
 (and so this port) defines it to include `0x80-0x9E` as well. I could not tell which one real GOLD uses, so I kept the D source's
 definition; `tmpl` therefore matches GOLD's table *sizes* (12 symbols, 8 rules, 13 LALR states) but is not claimed equivalent.
 
+## Program templates (`.pgt`)
+
+GOLD Parser Builder can write a "skeleton program" for a grammar by filling in a program template. `ProgramTemplate` parses
+those `.pgt` files and `CodeGenerator` expands them with the tables of any `Language` (loaded from a `.cgt` or compiled from a `.grm`):
+
+```java
+ProgramTemplate template = ProgramTemplate.load(Path.of("templates/C-Sharp_-_Calitha.pgt"));
+Language language = new GrammarCompiler().compileFile(Path.of("lang/calc.grm")).language();
+new CodeGenerator().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
+```
+
+```
+java -jar target/goldie-*.jar skeleton templates/C_-_Defines.pgt lang/calc.grm -o calc.h
+java -jar target/goldie-*.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
+```
+
+The eleven templates that ship with the Builder are in `templates/`. The format is described in `docs/Template-desc.md` (the newer description, which adds the
+`##PARAMETERS`, character-set, DFA and LALR blocks) and `docs/Template-desc-older.md` (which has the worked identifier-naming examples); the implementation follows both.
+
+How it works: the template is parsed into an immutable tree of text lines, settings and blocks (`##SYMBOLS ... ##END-SYMBOLS`, nested
+as the format requires, with line-numbered errors). Expansion walks the tree; each block type has a binding (`BlockBindings`) that turns the grammar's
+table into one variable scope per repetition, and `%Variable%` references are resolved through the enclosing scopes. Identifiers (`%ID%`) and descriptions
+come from `IdentifierGenerator` and `SymbolDescriptions`.
+
+What the real templates required (none of it is obvious from the format description):
+
+- **Encoding.** Some templates are ISO-8859-1 with non-breaking spaces. Files are decoded as UTF-8 when valid (BOMs honoured) and as Windows-1252 otherwise.
+- **Tolerant tag lines.** Trailing whitespace after a tag is ignored; tags are case-insensitive; a template may end without a final newline (kept).
+  A line is a tag only if it names a tag this format defines, so a C macro such as `a##b` is plain text; other lines starting with `##` produce a warning.
+- **Settings.** `##DELIMITER`, `##RANGE-CHARS` and the `##ID-*` tags may appear at the top of the template (they then apply from that point on) or inside a
+  block (they apply to that block, including nested blocks, and produce no output). Calitha and Delphi templates rely on the latter.
+- **Repeated and unwrapped blocks.** The same block can appear any number of times, and `##SYMBOLS`, `##RULES`, `##CHAR-SETS`, `##DFA-STATES` and
+  `##LALR-STATES` may be used with or without their `-TABLE` wrapper. `%Count%` and `%InitialState%` work either way.
+- **The `%` character.** Templates are full of printf formats and modulus operators. A `%...%` that is not a variable in scope is left as written, and a
+  failed match never swallows the `%` that starts a real variable (`%d%Index%` gives `%d0`).
+- **Identifiers.** Rule and symbol identifiers that share a prefix are made unique together (`C - Defines` uses the prefix `PS` for both).
+
+Behaviour that the format description does not specify, which I chose by judgment (please check these against the Builder if exact output matters):
+
+1. **Names for punctuation in identifiers.** `-` is `Minus` and `+` is `Plus` (documented). The rest (`Lparan`, `Rparan`, `Times`, `Div`, `Semi`, `Eq`, `Lt`, `Gt`...) follow
+   the Builder's skeleton-program conventions as I remember them, including its `Lparan` spelling. A run of punctuation is one word (`--` is `Minusminus` in ProperCase);
+   characters without a name become `U` plus their hex code.
+2. **Defaults** when a template omits the tags: ProperCase, separator `_`, prefixes `Symbol` and `Rule`. These are the values in the format description's examples,
+   and several shipped templates (Kessels, Generic - All Tables) omit `##ID-CASE` yet the documentation's output shows `Symbol_Minus`.
+3. **`%Value.Padded%`** is right-aligned and **`%ID.Padded%`** is left-aligned, to the longest entry of the table.
+4. **`%Delimiter%`** on the last item is as many spaces as the delimiter is wide (the newer description); the older one says "empty". An unset delimiter is empty.
+5. **`%Name%`** of a non-terminal has no angle brackets (as stored in the CGT); `%Description%` does. Symbols that are not ordinary terminals
+   (EOF, Error, Whitespace, comments) are described as `(Name)`, and terminals as `'+'` unless the grammar language lets them be written bare.
+6. **`%Action.Name%`** is `Shift`, `Reduce Rule`, `Goto` or `Accept`, as in the format description's table.
+7. **`%Chars.List%`** joins with the delimiter followed by a space (`48, 49, 50`, as in the description's example); `%Chars.RangeList%` collapses every run of two or more consecutive characters.
+8. **XML encoding** escapes `& < > " '` and writes anything outside printable ASCII as `&#N;`.
+9. Variable names are case-insensitive. Parameter variables (`%Name%`, `%Version%`...) exist only inside `##PARAMETERS`, as described.
+
 ## What is not ported
 
 - **`altercgt`**, **`gendocs`**, **`updateServerDocs`**: auxiliary tools (`gendocs` / `updateServerDocs` are for the author's website).
@@ -159,10 +214,13 @@ definition; `tmpl` therefore matches GOLD's table *sizes* (12 symbols, 8 rules, 
 
 ## Verification
 
-- 178 JUnit 5 tests (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
+- 273 JUnit 5 tests (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
   **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF
   are covered; the compiler tests cover keyword-vs-identifier priority, case and ANSI mapping, set arithmetic, regex features,
   conflicts, every diagnostic, 20,000-character literals and `{All Valid}`-sized sets, plus the GOLD-equivalence checks above.
+  The template tests include a round trip that writes out every table of `calc`, `grm`, `tmpl` and `dlex` through every block type, reads the text back
+  into a `Language`, and requires it to equal the original; all eleven shipped templates are expanded for four grammars and checked for unexpanded
+  variables; and the Kessels C arrays are checked for declared size against actual entries.
 - In the environment this was built in there was no Maven or network, so I compiled with `javac` and ran the tests with a small
   stand-in for the JUnit API. The `pom.xml` is standard but **has not been run through Maven**.
