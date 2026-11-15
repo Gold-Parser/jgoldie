@@ -111,6 +111,57 @@ public final class CharSet {
         return sb.toString();
     }
 
+    /** The set containing every code point from {@code first} to {@code last}, inclusive. */
+    public static CharSet ofRange(int first, int last) {
+        return ofRanges(List.of(new Range(first, last)));
+    }
+
+    /** The number of code points in the set. */
+    public int size() {
+        long total = 0;
+        for (int i = 0; i < bounds.length; i += 2) {
+            total += (long) bounds[i + 1] - bounds[i] + 1;
+        }
+        return (int) Math.min(total, Integer.MAX_VALUE);
+    }
+
+    /** Every code point in the set, in ascending order. */
+    public int[] toCodePoints() {
+        int[] result = new int[size()];
+        int n = 0;
+        for (int i = 0; i < bounds.length; i += 2) {
+            for (int cp = bounds[i]; cp <= bounds[i + 1]; cp++) {
+                result[n++] = cp;
+            }
+        }
+        return result;
+    }
+
+    /** The code points of this set that are not in {@code other}. */
+    public CharSet minus(CharSet other) {
+        List<Range> result = new ArrayList<>();
+        List<Range> removals = other.ranges();
+        for (Range range : ranges()) {
+            int start = range.start();
+            for (Range cut : removals) {
+                if (cut.end() < start || cut.start() > range.end()) {
+                    continue;
+                }
+                if (cut.start() > start) {
+                    result.add(new Range(start, cut.start() - 1));
+                }
+                start = cut.end() + 1;
+                if (start > range.end()) {
+                    break;
+                }
+            }
+            if (start <= range.end()) {
+                result.add(new Range(start, range.end()));
+            }
+        }
+        return ofRanges(result);
+    }
+
     public CharSet union(CharSet other) {
         List<Range> all = new ArrayList<>(ranges());
         all.addAll(other.ranges());

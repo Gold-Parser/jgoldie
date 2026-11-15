@@ -19,7 +19,7 @@ public final class GoldieCli {
 
     public static GoldieCli standard() {
         return new GoldieCli(List.of(
-                new ParseCommand(), new DumpCgtCommand(),
+                new ParseCommand(), new DumpCgtCommand(), new GrmcCommand(),
                 new CalculatorSample(), new GenericParseSample()));
     }
 
