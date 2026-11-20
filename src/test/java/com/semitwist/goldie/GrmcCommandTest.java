@@ -81,7 +81,7 @@ class GrmcCommandTest {
     void warningsAreShownButDoNotFail() throws Exception {
         Path dir = Files.createTempDirectory("goldie-grmc");
         try {
-            Outcome o = run("grmc", "lang/testConflicts.grm", "-o", dir.resolve("t.cgt").toString());
+            Outcome o = run("grmc", "lang/test-conflicts.grm", "-o", dir.resolve("t.cgt").toString());
             assertEquals(0, o.code(), o.err());
             assertTrue(o.out().contains("Shift-Reduce conflict"), o.out());
             assertTrue(o.out().contains("0 Error(s), 5 Warning(s)"), o.out());

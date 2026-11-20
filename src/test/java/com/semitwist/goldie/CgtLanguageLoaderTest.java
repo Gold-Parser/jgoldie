@@ -30,7 +30,7 @@ class CgtLanguageLoaderTest {
 
         assertEquals("Calc", calc.name());
         assertEquals("0.01", calc.version());
-        assertEquals("Nick Sabalausky", calc.author());
+        assertEquals("GOLD Parser Builder and Nick Sabalausky", calc.author());
         assertEquals("Basic Calculator Grammar", calc.about());
         assertEquals(false, calc.caseSensitive());
         assertEquals(TestLanguages.lang("calc.cgt").toString(), calc.filename());

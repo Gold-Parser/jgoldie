@@ -322,7 +322,7 @@ The report always uses `\n` regardless of platform, so its text is identical on 
 running the test suite with the line separator forced to `\r\n` as well as the normal `\n`).
 Verified against the real parse tables, not just by reading the report's text: for several grammars with real
 conflicts (dangling-else, ambiguous expression grammars, a grammar where the cheapest route needs more grammar symbols
-but fewer tokens, and the bundled `testConflicts.grm`), each shortest input is replayed through the actual LALR tables
+but fewer tokens, and the bundled `test-conflicts.grm`), each shortest input is replayed through the actual LALR tables
 and must both reach the reported state and have no valid shorter alternative (checked by exhaustive search up to that
 length).
 
@@ -397,7 +397,7 @@ equivalent for — these are worth a closer look in a follow-up, since they'd ch
 
 - JUnit 5 tests
   (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
-  **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
+  **byte for byte** (`src/test/resources/original-dumpcgt/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF
   are covered; the compiler tests cover keyword-vs-identifier priority, case and ANSI mapping, set arithmetic, regex features,
   conflicts, every diagnostic, 20,000-character literals and `{All Valid}`-sized sets, plus the GOLD-equivalence checks above.

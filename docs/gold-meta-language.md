@@ -62,7 +62,7 @@ The properties are as follows:
 | About | Optional | A short description of the grammar. |
 | Case Sensitive | Optional | Whether the grammar is considered to be case sensitive. When this parameter is set "True", the GOLD Builder will construct case sensitive tokenizer tables (DFA). In other words, if your language contains a terminal 'if', the text 'IF', 'If', and 'iF' will cause a syntax error. This parameter defaults to 'False'. |
 | Character Mapping | Optional | For now, the only valid values are *Windows-1252* and *None*. The system defaults to Windows-1252 - which populates characters 128 to 159 as needed. This documentation contains a [chart](character-mapping.htm) of the characters affected. |
-| Auto Whitespace | Optional | In the previous version of the GOLD Parser, the whitespace terminal was always created when omitted in the grammar. Unfortunately, not all grammars make use of whitespace. This parameter is set to 'True' by default, but can be changed to 'False'. When 'False', the system will **not** automatically create a whitespace terminal unless it is manually defined. |
+| Auto Whitespace | Optional | In the previous version of the GOLD Parser, the whitespace terminal was always created when omitted in the grammar. Unfortunately, not all grammars make use of whitespace. This parameter is set to 'True' by default, but can be changed to 'False'. When 'False', the system will not automatically create a whitespace terminal unless it is manually defined. |
 | Virtual Terminals | Optional | Using this property, the developer can specify a series of terminal names. The system will enter these terminals into the symbol table, but they will not be entered into the Deterministic Finite Automata. As a result, the terminals will not be recognized by the lexer, but can, instead, be created by a specialized version of the Engine or by the developer. This can help developers parse languages which are not context free - such as Python. **This feature was added in Version 2.2 of the Builder. In Version 5, you can set a terminal to "Virtual", but assigning its [attributes](terminal-attributes.htm).** |
 | Start Symbol | Required | The starting symbol in the grammar. When LALR parse tables are constructed by the GOLD Builder, an "accepted" grammar will reduce to this nonterminal. |
 
@@ -89,7 +89,7 @@ The properties are as follows:
 
 Literal sets of characters are delimited using the square brackets '\[' and ']' and pre-defined sets are delimited by the braces '{' and '}'. For instance, the text "\[abcde]" denotes a set of characters consisting of the first five letters of the alphabet; while the text "{abc}" refers to a set named "abc".
 
-Sets can then be declared by adding and subtracting previously declared sets and literal sets.Â  The GOLD Builder provides a collection of [pre-defined sets] that contain characters often used to define terminals.
+Sets can then be declared by adding and subtracting previously declared sets and literal sets. The GOLD Builder provides a collection of [pre-defined sets] that contain characters often used to define terminals.
 
 ### Character Constants and Set Ranges
 
@@ -101,10 +101,10 @@ Set ranges can be specified by using a ".." between two values. Both the start a
 
 | Set Name               | Description                                                                                                                                                                                                                                           |
 |------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| {#***n***}             | Using this notation, you can specify any character - in particular, those not accessible via the keyboard.Â  For instance, {#169} specifies the copyright character ©. The value of, ***n*** can be any number from 1 to 55295 or from 56320 to 65519. |
-| {&***n***}             | This is the hexadecimal notation for a single character.Â  The value of, ***n*** can be any number from &1 to &D7FF or from &DC00 to &FFEF.                                                                                                            |
-| {#***n*** .. #***m***} | Using this notation, you can specify a set containing the characters from n to m. The number-sign denotes a decimal value.                                                                                                                            |
-| {&***n*** .. &***m***} | Set ranges can also be defined using hexadecimal values.                                                                                                                                                                                              |
+| {#n}             | Using this notation, you can specify any character - in particular, those not accessible via the keyboard. For instance, {#169} specifies the copyright character ©. The value of, `n` can be any number from 1 to 55295 or from 56320 to 65519.|
+| {&n}             | This is the hexadecimal notation for a single character.  The value of, n can be any number from &1 to &D7FF or from &DC00 to &FFEF.                                                                                                                  |
+| {#n .. #m} | Using this notation, you can specify a set containing the characters from n to m. The number-sign denotes a decimal value.                                                                                                                            |
+| {&n .. &m} | Set ranges can also be defined using hexadecimal values.                                                                                                                                                                                              |
 
 ## Examples
 
@@ -157,13 +157,13 @@ Either a set, a sub expression, or a single character can be followed by any of 
 
 |         |                                                                             |
 |:-------:|-----------------------------------------------------------------------------|
-| **`*`** | Kleene Closure. This symbol denotes 0 or more or the specified character(s) |
-| **`+`** | One or more. This symbol denotes 1 or more of the specified character(s)    |
-| **`?`** | Optional. This symbol denotes 0 or 1 of the specified character(s)          |
+| `*` | Kleene Closure. This symbol denotes 0 or more or the specified character(s) |
+| `+` | One or more. This symbol denotes 1 or more of the specified character(s)    |
+| `?` | Optional. This symbol denotes 0 or 1 of the specified character(s)          |
 
 For example, the regular expression `ab*` translates to "an *a* followed by zero or more *b*'s" and `[abc]+` translates to "an series of one or more *a*'s, *b*'s or *c*'s".
 
-**Note:** When text is read by the Builder, all characters delimited by single quotes are analyzed as literal strings. In other words, any text delimited by single quotes is considered to be exactly as printed. This allows you to specify characters that would normally be limited by the notation. For instance, when defining a [rule], angle brackets are used to delimit nonterminals. By typing **'**<**'** and **'**>**'**, you can specify these two characters without worrying about the system misinterpreting them. A single quote character can be specified by typing a double single quote ''.
+Note: When text is read by the Builder, all characters delimited by single quotes are analyzed as literal strings. In other words, any text delimited by single quotes is considered to be exactly as printed. This allows you to specify characters that would normally be limited by the notation. For instance, when defining a [rule], angle brackets are used to delimit nonterminals. By typing '<' and '>', you can specify these two characters without worrying about the system misinterpreting them. A single quote character can be specified by typing a double single quote ''.
 
 In the case of regular expressions, single quotes allow you to specify the following characters: ? * + ( ) { } \[ ]
 
@@ -302,19 +302,19 @@ Backus-Naur Form consists of two different types of symbols: terminals and nonte
 
 Terminals are left without special formatting or are delimited by single quotes. Examples include: if, while, '=' and identifier. Typically, nonterminals are delimited by angle-brackets. Examples include <statement> and <exp>. Both terminals and nonterminals are referred to generically as "symbols".
 
-When text is read by the Builder, all characters delimited by single quotes are analyzed as literal strings. Any text delimited by single quotes is considered to be exactly as printed. This allows you to specify characters that would normally be limited by the notation. For instance, when defining a [rule], angle brackets are used to delimit nonterminals. By typing '<' and '>', you can specify these two characters without worrying about the system misinterpreting them. A single quote character can be specified by typing two single quotes ''.Â 
+When text is read by the Builder, all characters delimited by single quotes are analyzed as literal strings. Any text delimited by single quotes is considered to be exactly as printed. This allows you to specify characters that would normally be limited by the notation. For instance, when defining a [rule], angle brackets are used to delimit nonterminals. By typing '<' and '>', you can specify these two characters without worrying about the system misinterpreting them. A single quote character can be specified by typing two single quotes ''. 
 
 ### Productions
 
 The syntax of the grammar is defined using a series of "productions". These consist of a single nonterminal called the "head". The head is defined to consist of multiple symbols making up the production's "handle".
 
-Â For instance, the following production defines a generic If-Statement syntax. The symbols 'if', 'then', and 'end' are terminals. The symbols <Expression> and <Statements> are nonterminals. The first nonterminal, before the ::=Â symbol, is the "head". All the terminals/nonterminals after the ::=Â is called a "handle".Â  The "head" and "handle", together, are called a "production".
+For instance, the following production defines a generic If-Statement syntax. The symbols 'if', 'then', and 'end' are terminals. The symbols <Expression> and <Statements> are nonterminals. The first nonterminal, before the ::= symbol, is the "head". All the terminals/nonterminals after the ::= is called a "handle".  The "head" and "handle", together, are called a "production".
 
 ```
  <Statement> ::= if <Expression> then <Statements> end 
 ```
 
-The production above basically defines that a <Statement> as an 'if' terminal, an <Expression> defined elsewhere, a 'then' terminal,Â  <Statements> defined elsewhere, and, finally, an 'end' terminal.Â 
+The production above basically defines that a <Statement> as an 'if' terminal, an <Expression> defined elsewhere, a 'then' terminal,  <Statements> defined elsewhere, and, finally, an 'end' terminal. 
 
 ### Rules
 
@@ -358,7 +358,7 @@ The second handle in the definition contains no symbols. The rule is therefore n
 
 - A rule consists of one or more productions.
 - The production starts with a single nonterminal, which is the name of the rule being defined
-- This nonterminal is followed by a **::=** symbol which means “as defined as”.
+- This nonterminal is followed by a `::=` symbol which means “as defined as”.
 - The symbol is followed by a series of terminals and nonterminals.
 
 ## Examples
@@ -912,31 +912,31 @@ The following is the mapping between the Windows-1252 characters between 128 and
 | Windows-1252 Character Mapping |                                         |              |      |      |         |
 | Windows-1252 Character         | Unicode Control Character Replaced      | Windows-1252 |      |      | Unicode |
 |                                |                                         | Dec          | Hex  | Dec  | Hex     |
-| **€**                          | RESERVED FOR FUTURE USE                 | 128          | 0x80 | 8364 | 0x20AC  |
-| **‚**                          | Break permitted here                    | 130          | 0x82 | 8218 | 0x201A  |
-| **ƒ**                          | No break here                           | 131          | 0x83 | 402  | 0x0192  |
-| **„**                          | Index                                   | 132          | 0x84 | 8222 | 0x201E  |
-| **…**                          | Next Line (replacement for CRLF)        | 133          | 0x85 | 8230 | 0x2026  |
-| **†**                          | Start of selected area                  | 134          | 0x86 | 8224 | 0x2020  |
-| **‡**                          | End of selected area                    | 135          | 0x87 | 8225 | 0x2021  |
-| **ˆ**                          | Character tabulation set                | 136          | 0x88 | 710  | 0x02C6  |
-| **‰**                          | Character tabulation with justification | 137          | 0x89 | 8240 | 0x2030  |
-| **Š**                          | Line tabulation set                     | 138          | 0x8A | 352  | 0x0160  |
-| **‹**                          | Partial line forward                    | 139          | 0x8B | 8249 | 0x2039  |
-| **Œ**                          | Partial line backwards                  | 140          | 0x8C | 338  | 0x0152  |
-| **‘**                          | Private use #1                          | 145          | 0x91 | 8216 | 0x2018  |
-| **’**                          | Private use #2                          | 146          | 0x92 | 8217 | 0x2019  |
-| **“**                          | Set transmit state                      | 147          | 0x93 | 8220 | 0x201C  |
-| **”**                          | Cancel character                        | 148          | 0x94 | 8221 | 0x201D  |
-| **•**                          | Message waiting                         | 149          | 0x95 | 8226 | 0x2022  |
-| **–**                          | Start of guarded area                   | 150          | 0x96 | 8211 | 0x2013  |
-| **—**                          | End of guarded area                     | 151          | 0x97 | 8212 | 0x2014  |
-| **˜**                          | Start of string                         | 152          | 0x98 | 732  | 0x02DC  |
-| **™**                          | RESERVED FOR FUTURE USE                 | 153          | 0x99 | 8482 | 0x2122  |
-| **š**                          | Single character introducer             | 154          | 0x9A | 353  | 0x0161  |
-| **›**                          | Control sequence introducer             | 155          | 0x9B | 8250 | 0x203A  |
-| **œ**                          | String terminator                       | 156          | 0x9C | 339  | 0x0153  |
-| **Ÿ**                          | Application program command             | 159          | 0x9F | 376  | 0x0178  |
+|   €                            | RESERVED FOR FUTURE USE                 | 128          | 0x80 | 8364 | 0x20AC  |
+|   ‚                            | Break permitted here                    | 130          | 0x82 | 8218 | 0x201A  |
+|   ƒ                            | No break here                           | 131          | 0x83 | 402  | 0x0192  |
+|   „                            | Index                                   | 132          | 0x84 | 8222 | 0x201E  |
+|   …                            | Next Line (replacement for CRLF)        | 133          | 0x85 | 8230 | 0x2026  |
+|   †                            | Start of selected area                  | 134          | 0x86 | 8224 | 0x2020  |
+|   ‡                            | End of selected area                    | 135          | 0x87 | 8225 | 0x2021  |
+|   ˆ                            | Character tabulation set                | 136          | 0x88 | 710  | 0x02C6  |
+|   ‰                            | Character tabulation with justification | 137          | 0x89 | 8240 | 0x2030  |
+|   Š                            | Line tabulation set                     | 138          | 0x8A | 352  | 0x0160  |
+|   ‹                            | Partial line forward                    | 139          | 0x8B | 8249 | 0x2039  |
+|   Œ                            | Partial line backwards                  | 140          | 0x8C | 338  | 0x0152  |
+|   ‘                            | Private use #1                          | 145          | 0x91 | 8216 | 0x2018  |
+|   ’                            | Private use #2                          | 146          | 0x92 | 8217 | 0x2019  |
+|   “                            | Set transmit state                      | 147          | 0x93 | 8220 | 0x201C  |
+|   ”                            | Cancel character                        | 148          | 0x94 | 8221 | 0x201D  |
+|   •                            | Message waiting                         | 149          | 0x95 | 8226 | 0x2022  |
+|   –                            | Start of guarded area                   | 150          | 0x96 | 8211 | 0x2013  |
+|   —                            | End of guarded area                     | 151          | 0x97 | 8212 | 0x2014  |
+|   ˜                             | Start of string                         | 152          | 0x98 | 732  | 0x02DC  |
+|   ™                            | RESERVED FOR FUTURE USE                 | 153          | 0x99 | 8482 | 0x2122  |
+|   š                            | Single character introducer             | 154          | 0x9A | 353  | 0x0161  |
+|   ›                            | Control sequence introducer             | 155          | 0x9B | 8250 | 0x203A  |
+|   œ                            | String terminator                       | 156          | 0x9C | 339  | 0x0153  |
+|   Ÿ                            | Application program command             | 159          | 0x9F | 376  | 0x0178  |
 
 # Shift-Reduce Conflict
 
@@ -1192,12 +1192,12 @@ Identifier = {Letter}{Alphanumeric}*
 The following example declares the string terminal commonly used in programming languages. It is declared as a series of zero or more printable characters (not including the double-quotes used for delimiters).
 
 ```
-{String Char} = {Printable} - \["]
+{String Char} = {Printable} - ["]
 
-String = '"'{String Char}\*'"'
+String = '"'{String Char}*'"'
 
-<Literal> ::= Identifier  
-            | String
+<Literal> ::= Identifier
+            | String
 ```
 
 However, this definition does not allow the programmer to specify the double-quote character. Two distinct approaches are used in modern programming languages. The first approach is to use another structure or constant to represent the double-quote. The second approach is the use of an "override" character that allows the double-quote to be placed directly in the string. The latter approach is used in the C/C++ programming language family.
@@ -1205,12 +1205,12 @@ However, this definition does not allow the programmer to specify the double-quo
 The following contains a much more complex definition for strings, but implements the second approach mentioned above. The backslash character '\\' now acts as an override and can be used to represent the double-quote character. Essentially, the string terminal is now a series of any printable character (not including the double-quote and backslash) and any printable character preceded by the backslash.
 
 ```
-{String Char} = {Printable} - \["\\]
+{String Char} = {Printable} - ["\]
 
-String = '"' **(**{String Char} **|** '\\'{Printable}**)\*** '"'
+String = '"' ({String Char} | '\'{Printable})* '"'
 
-<Literal> ::= Identifier  
-            | String
+<Literal> ::= Identifier
+            | String 
 ```
 
 # Example: Groups

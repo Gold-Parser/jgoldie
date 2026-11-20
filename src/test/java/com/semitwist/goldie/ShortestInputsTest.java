@@ -172,7 +172,7 @@ class ShortestInputsTest {
 
     @Test
     void theBundledConflictGrammar() {
-        checkConflictExamples("testConflicts.grm", compile(SourceReader.readFile(TestLanguages.lang("testConflicts.grm"))));
+        checkConflictExamples("test-conflicts.grm", compile(SourceReader.readFile(TestLanguages.lang("test-conflicts.grm"))));
     }
 
     @Test

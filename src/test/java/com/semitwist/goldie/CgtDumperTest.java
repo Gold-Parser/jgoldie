@@ -8,26 +8,27 @@ import com.semitwist.goldie.tools.CgtDumper;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 class CgtDumperTest {
 
     /**
-     * lang/calc.cgt.txt was produced by the original D "dumpcgt" tool on Windows, so matching it
+     * src/test/resources/original-dumpcgt/calc.cgt.txt was produced by the original D "dumpcgt" tool on Windows, so matching it
      * byte-for-byte (CRLF line endings included) proves the Java dump is faithful.
      */
     @Test
     void matchesTheOriginalToolsOutputByteForByte() throws Exception {
-        var language = new CgtLanguageLoader().load(Files.newInputStream(TestLanguages.lang("calc.cgt")), "calc.cgt");
+        var language = new CgtLanguageLoader().load(Files.newInputStream(Path.of("src/test/resources/original-dumpcgt/calc.cgt")), "calc.cgt");
 
         StringWriter out = new StringWriter();
         new CgtDumper(out, "\r\n").dump(language, true);
 
-        byte[] expected = Files.readAllBytes(TestLanguages.lang("calc.cgt.txt"));
+        byte[] expected = Files.readAllBytes(Path.of("src/test/resources/original-dumpcgt/calc.cgt.txt"));
         byte[] actual = out.toString().getBytes(StandardCharsets.UTF_8);
         assertEquals(expected.length, actual.length);
-        assertTrue(Arrays.equals(expected, actual), "dump differs from lang/calc.cgt.txt");
+        assertTrue(Arrays.equals(expected, actual), "dump differs from src/test/resources/original-dumpcgt/calc.cgt.txt");
     }
 
     @Test

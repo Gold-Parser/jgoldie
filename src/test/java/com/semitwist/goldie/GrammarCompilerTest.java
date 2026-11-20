@@ -598,7 +598,7 @@ class GrammarCompilerTest {
         // bundled grammar file to exactly the same trees as the original.
         Language mine = compileBundled("grm", false);
         Language reference = goldReference("grm");
-        for (String file : List.of("calc", "grm", "grmp", "tmpl", "dlex", "testConflicts")) {
+        for (String file : List.of("calc", "grm", "grmp", "tmpl", "dlex", "test-conflicts")) {
             String source = SourceReader.readFile(TestLanguages.lang(file + ".grm"));
             assertEquals(shape(reference, GoldEngine.of(reference).parse(source).root()),
                     shape(mine, GoldEngine.of(mine).parse(source).root()), file + ".grm");

@@ -143,9 +143,9 @@ class CliTest {
         Path dir = tempDir();
         try {
             Path out = dir.resolve("calc.txt");
-            Outcome o = run("dumpcgt", "lang/calc.cgt", "-o", out.toString(), "--no-filename");
+            Outcome o = run("dumpcgt", "src/test/resources/original-dumpcgt/calc.cgt", "-o", out.toString(), "--no-filename");
             assertEquals(0, o.code(), o.err());
-            String expected = new String(Files.readAllBytes(Path.of("lang/calc.cgt.txt")), StandardCharsets.UTF_8)
+            String expected = new String(Files.readAllBytes(Path.of("src/test/resources/original-dumpcgt/calc.cgt.txt")), StandardCharsets.UTF_8)
                     .replace("\r\n", "\n");
             expected = expected.substring(expected.indexOf('\n') + 1); // drop the "File : ..." line
             String actual = Files.readString(out).replace(System.lineSeparator(), "\n");

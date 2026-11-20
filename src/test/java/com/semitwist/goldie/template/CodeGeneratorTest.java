@@ -35,7 +35,7 @@ class CodeGeneratorTest {
         String[] lines = out.split("\n");
         assertEquals(14, lines.length);
         assertEquals("SYMBOL_EOF        =  0, // (EOF)", lines[0]);
-        assertEquals("SYMBOL_MINUS      =  3, // '-'", lines[3]);
+        assertEquals("SYMBOL_LPAREN     =  3, // '('", lines[3]);
         assertEquals("SYMBOL_NEGATE_EXP = 12, // <Negate Exp>", lines[12]);
         assertEquals("SYMBOL_VALUE      = 13  // <Value>", lines[13], "the last delimiter is blanked, not omitted");
     }
@@ -103,9 +103,9 @@ class CodeGeneratorTest {
                 ##END-RULE-SYMBOLS
                 ##END-RULES
                 """);
-        // Rule 0 has the body 10 8 11: the delimiter after the last symbol is blanked within that rule only,
+        // Rule 0 has the body 10 6 11: the delimiter after the last symbol is blanked within that rule only,
         // while the delimiter after the rule itself is still "," (it is not the last rule).
-        assertTrue(out.startsWith("rule 0,\n  10,\n  8,\n  11 \nrule 1,\n"), out);
+        assertTrue(out.startsWith("rule 0,\n  10,\n  6,\n  11 \nrule 1,\n"), out);
     }
 
     // ---- variables --------------------------------------------------------------------------------
@@ -117,7 +117,7 @@ class CodeGeneratorTest {
                 %Name%|%Version%|%Author%|%About%|%CaseSensitive%|%StartSymbol%
                 ##END-PARAMETERS
                 """);
-        assertEquals("Calc|0.01|Nick Sabalausky|Basic Calculator Grammar|False|10\n", out);
+        assertEquals("Calc|0.01|GOLD Parser Builder and Nick Sabalausky|Basic Calculator Grammar|False|10\n", out);
     }
 
     @Test
@@ -146,7 +146,7 @@ class CodeGeneratorTest {
         String out = expand("##SYMBOLS\n%Index%/%Value%/%Kind%/%Name%/%Description%\n##END-SYMBOLS\n");
         String[] lines = out.split("\n");
         assertEquals("0/0/3/EOF/(EOF)", lines[0]);
-        assertEquals("3/3/1/-/'-'", lines[3]);
+        assertEquals("3/3/1/(/'('", lines[3]);
         assertEquals("9/9/1/Number/Number", lines[9]);
         assertEquals("10/10/0/Add Exp/<Add Exp>", lines[10], "%Name% has no angle brackets; the description does");
     }
@@ -163,7 +163,7 @@ class CodeGeneratorTest {
     @Test
     void ruleSymbolsListTheBodyInOrder() {
         String out = expand("##RULES\n##RULE-SYMBOLS\n%SymbolIndex% \n##END-RULE-SYMBOLS\n##END-RULES\n");
-        assertTrue(out.startsWith("10 \n8 \n11 \n"), out);
+        assertTrue(out.startsWith("10 \n6 \n11 \n"), out);
     }
 
     @Test
@@ -189,7 +189,7 @@ class CodeGeneratorTest {
                 """);
         String[] lines = out.split("\n");
         assertEquals("0|7|9, 10, 11, 12, 13, 32, 160|9-13, 32, 160|&#9;&#10;&#11;&#12;&#13; &#160;", lines[0]);
-        assertEquals("1|1|45|45|-", lines[1]);
+        assertEquals("1|1|40|40|(", lines[1]);
     }
 
     @Test
@@ -202,7 +202,7 @@ class CodeGeneratorTest {
     @Test
     void charactersCanBeListedOneByOne() {
         String out = expand("##CHAR-SETS\n##CHARS\n%UnicodeIndex%%Delimiter%\n##END-CHARS\n##END-CHAR-SETS\n");
-        assertTrue(out.startsWith("9\n10\n11\n12\n13\n32\n160\n45\n40\n"), out);
+        assertTrue(out.startsWith("9\n10\n11\n12\n13\n32\n160\n40\n41\n"), out);
     }
 
     @Test
@@ -215,7 +215,7 @@ class CodeGeneratorTest {
     @Test
     void lalrVariables() {
         String out = expand("##LALR-STATES\nState %Index% (%ActionCount%)\n##LALR-ACTIONS\n %SymbolIndex% %Action% %Action.Name% %Value%\n##END-LALR-ACTIONS\n##END-LALR-STATES\n");
-        assertTrue(out.startsWith("State 0 (7)\n 3 1 Shift 1\n 4 1 Shift 2\n 9 1 Shift 3\n 10 3 Goto 4\n"), out);
+        assertTrue(out.startsWith("State 0 (7)\n 3 1 Shift 1\n 7 1 Shift 2\n 9 1 Shift 3\n 10 3 Goto 4\n"), out);
         assertTrue(out.contains("Reduce Rule"), out);
         assertTrue(out.contains(" 0 4 Accept 0\n"), "the accept action on EOF");
     }

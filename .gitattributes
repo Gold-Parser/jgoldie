@@ -1,0 +1,4 @@
+# Fixtures compared byte for byte must never have their line endings rewritten (autocrlf, eol).
+*.cgt binary
+*.egt binary
+src/test/resources/original-dumpcgt/* binary

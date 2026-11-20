@@ -77,7 +77,7 @@ class LalrReportTest {
 
     @Test
     void conflictsAreNumberedAndCountedLikeTheCompilersWarnings() {
-        CompilationResult result = compile(SourceReader.readFile(TestLanguages.lang("testConflicts.grm")),
+        CompilationResult result = compile(SourceReader.readFile(TestLanguages.lang("test-conflicts.grm")),
                 CompilerOptions.defaults().withReport(true));
         String report = result.report().orElseThrow();
 
