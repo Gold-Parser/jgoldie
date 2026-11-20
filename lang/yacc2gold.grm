@@ -1,0 +1,106 @@
+! -----------------------------------------------------------------------
+! YACC
+!
+! Yet Another Compiler-Compiler
+!
+! Grammar version 3 
+! 
+! -----------------------------------------------------------------------
+
+
+"Name"    = 'YACC'
+"Author"  = 'Stephen C. Johnson'
+"Version" = '1979'
+"About"   = 'YACC, Yet Another Compiler-Compiler, is the oldest and most'
+          | 'respected parser generators available.'
+
+"Start Symbol"  = <YACC Grammar>
+
+"Virtual Terminals" = RuleName SynError CommentStart1 CommentEnd1 CommentStart2 CommentEnd2
+! 		a RuleName is an identifier that 
+!		(a) starts at position 1, or
+! 		(b) is directly followed by a colon
+!=========================================================================
+
+{ID Tail}         = {AlphaNumeric} + [_]
+{any}		  = {Whitespace} + {Printable}
+{Literal Char}    = {Any} - ['']
+{CharCmt1}        = {Any} - [%]
+{CharCmt2}        = {Any} - [}]
+
+
+Number		  =  {digit}+
+Identifier        = {Letter}{ID Tail}*
+Literal           = ''   {Literal Char}+    ''
+DeclarationCode   = '%{' ({CharCmt1} | '%' {CharCmt2})* '%}'
+Action            = '{}'	! tokenizer makes it into { sourcecode }
+LBrace		  = '{'
+
+Comment Start = '/*'
+Comment End   = '*/'
+Comment Line  = '//'
+
+Whitespace = ({whitespace})+
+
+! =========================================================================
+
+     
+<YACC Grammar> ::= <Tokens> '%%' <Rules> <End Marker Opt>
+                                 
+
+<Tokens>   ::= <Tokens> <Token>
+             | 
+                      
+<Token>    ::= '%start'     Identifier  
+             | '%union'     Action
+             | '%expect'    Number
+             | '%token'    <Union Name Opt>  <Symbols>
+             | '%left'     <Union Name Opt>  <Symbols>
+             | '%right'    <Union Name Opt>  <Symbols>
+             | '%binary'   <Union Name Opt>  <Symbols>
+             | '%nonassoc' <Union Name Opt>  <Symbols>       
+             | '%type'     <Union Name Opt>  <Symbols>
+             | DeclarationCode          
+
+
+<End Marker Opt>  ::= '%%' 
+                    | 
+
+<Union Name Opt>  ::= '<' Identifier '>'
+                    | 
+
+! ============================================================================
+
+<Rules> ::= <Rules> <Rule> 
+          |
+
+
+<Rule> 		 ::= <RuleHead> <RuleBody> ';'
+ 		   | <RuleHead> <RuleBody> 
+
+
+<RuleHead>	 ::= RuleName ':' 
+		   | RuleName ':' <ItemList>
+		   
+<RuleBody>	 ::= <RuleBody> <RuleOpt>
+		   | <RuleOpt>
+		   |
+
+<RuleOpt>        ::= '|' <ItemList> 
+		   | '|' 
+
+<ItemList>       ::= <ItemList> <Item> 
+                   | <Item>                   
+                
+<Item>           ::= <Symbol>
+                   | '%prec' <Symbol>
+                   | '='     <Symbol>
+                   |  Action
+                
+<Symbols>  ::= <Symbols> <Symbol>
+             | <Symbols> ',' <Symbol>
+             | <Symbol>
+
+<Symbol>       ::= Identifier 
+                 | Literal          
+

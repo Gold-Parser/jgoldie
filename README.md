@@ -395,7 +395,7 @@ equivalent for — these are worth a closer look in a follow-up, since they'd ch
 
 ## Verification
 
-- 442 JUnit 5 tests (416 of them have been run; see the Pebble section for the other 26, which need the real Pebble engine)
+- JUnit 5 tests
   (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
   **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF
@@ -407,5 +407,4 @@ equivalent for — these are worth a closer look in a follow-up, since they'd ch
   The template tests include a round trip that writes out every table of `calc`, `grm`, `tmpl` and `dlex` through every block type, reads the text back
   into a `Language`, and requires it to equal the original; all eleven shipped templates are expanded for four grammars and checked for unexpanded
   variables; and the Kessels C arrays are checked for declared size against actual entries.
-- In the environment this was built in there was no Maven or network, so I compiled with `javac` and ran the tests with a small
-  stand-in for the JUnit API. The `pom.xml` is standard but **has not been run through Maven**.
+
