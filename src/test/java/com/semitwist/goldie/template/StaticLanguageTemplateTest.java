@@ -45,7 +45,7 @@ class StaticLanguageTemplateTest {
             assertEquals(calc.symbols().size(), language.symbols().size());
             assertEquals(calc.rules().size(), language.rules().size());
 
-            int ruleId = calcClass.getField("RULE_VALUE_LPARAN_RPARAN").getInt(null);
+            int ruleId = calcClass.getField("RULE_VALUE_LPAREN_RPAREN").getInt(null);
             assertEquals("<Value> ::= ( <Add Exp> )", calc.ruleToString(ruleId));
         }
     }

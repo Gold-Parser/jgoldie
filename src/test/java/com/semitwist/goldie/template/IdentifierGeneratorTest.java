@@ -138,9 +138,11 @@ class IdentifierGeneratorTest {
     }
 
     @Test
-    void charactersWithoutANameUseTheirCode() {
-        assertEquals(List.of("U20AC"), IdentifierGenerator.words("\u20AC"));
-        assertEquals(List.of("UE9"), IdentifierGenerator.words("\u00e9"));
+    void charactersWithoutANameArePassedThroughLiterally() {
+        // Matches GOLD Parser Builder's own CharNameShort: its default case returns the character itself,
+        // not a synthetic name, for anything outside the ASCII punctuation it does have a name for.
+        assertEquals(List.of("\u20AC"), IdentifierGenerator.words("\u20AC"));
+        assertEquals(List.of("\u00e9"), IdentifierGenerator.words("\u00e9"));
     }
 
     @Test

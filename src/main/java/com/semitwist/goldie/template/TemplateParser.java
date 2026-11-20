@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -13,10 +14,30 @@ import java.util.regex.Pattern;
  *
  * <p>A line is a tag only if, ignoring surrounding whitespace, it starts with {@code ##} followed by a name
  * this format defines; anything else (including {@code ##} used in, say, a C macro) is ordinary text.
+ * GOLD Parser Builder's own parser is stricter here — a tag must start the line with no leading whitespace
+ * at all, read from the project's decompiled reference, {@code ProgramTemplate.cs} — but no template this
+ * project ships ever indents a tag, and tolerating it does no harm to real templates, so this is a
+ * deliberate, documented difference rather than an oversight.
+ *
+ * <p>Two things below <em>are</em> taken directly from that reference, because they change what a
+ * well-formed template actually means: {@link #SYNONYMS}, the small set of alternate tag spellings GOLD
+ * itself accepts, and the trimming {@link #unquote} does to a quoted value's contents.
  */
 final class TemplateParser {
     private static final Pattern TAG = Pattern.compile("^\\s*##([A-Za-z][A-Za-z-]*)(?:\\s+(.*))?$");
     private static final Pattern LOOKS_LIKE_TAG = Pattern.compile("^\\s*##[A-Za-z]");
+
+    /**
+     * Alternate spellings GOLD Parser Builder accepts for some tags ({@code IsGlobalName} / the tag-reading
+     * switch in {@code ProgramTemplate.cs}): {@code PROPERTIES} for {@code PARAMETERS}, and {@code PRODUCTIONS}
+     * for {@code RULES} (with its table and sub-block forms). Applied, with their {@code END-} forms, before
+     * any other lookup, so the rest of this class only ever sees the canonical name.
+     */
+    private static final Map<String, String> SYNONYMS = Map.of(
+            "PROPERTIES", "PARAMETERS", "END-PROPERTIES", "END-PARAMETERS",
+            "PRODUCTIONS", "RULES", "END-PRODUCTIONS", "END-RULES",
+            "PRODUCTION-TABLE", "RULE-TABLE", "END-PRODUCTION-TABLE", "END-RULE-TABLE",
+            "PRODUCTION-SYMBOLS", "RULE-SYMBOLS", "END-PRODUCTION-SYMBOLS", "END-RULE-SYMBOLS");
 
     private record Line(String text, boolean terminated, int number) {}
 
@@ -106,7 +127,8 @@ final class TemplateParser {
         if (!matcher.matches()) {
             return Optional.empty();
         }
-        String name = SettingType.normalise(matcher.group(1));
+        String upperName = SettingType.normalise(matcher.group(1));
+        String name = SYNONYMS.getOrDefault(upperName, upperName);
         String argument = matcher.group(2) == null ? "" : matcher.group(2).strip();
         return isKnownTag(name) ? Optional.of(new Tag(name, argument)) : Optional.empty();
     }
@@ -190,13 +212,6 @@ final class TemplateParser {
 
     private void addSetting(SettingType type, Tag tag, Line line) {
         String value = unquote(tag.argument());
-        if (type == SettingType.ID_CASE) {
-            try {
-                IdCase.parse(value);
-            } catch (IllegalArgumentException e) {
-                throw error(line.number(), e.getMessage());
-            }
-        }
         TemplateNode.Setting setting = new TemplateNode.Setting(type, value, line.number());
         if (open.isEmpty()) {
             topLevel.add(setting);
@@ -223,10 +238,15 @@ final class TemplateParser {
 
     // ---- text helpers --------------------------------------------------------------------------------
 
-    /** Removes the single quotes around a tag value; an unquoted value is used as written. */
+    /**
+     * Removes the single quotes around a tag value; an unquoted value is used as written. Matching GOLD's own
+     * {@code CleanValue}, the text between the quotes is stripped too, so {@code ##DELIMITER ' '} is an
+     * <em>empty</em> delimiter, not a one-space one — a real quirk of the reference implementation, not a
+     * guess, so a template written for real GOLD behaves the same way here.
+     */
     static String unquote(String argument) {
         if (argument.length() >= 2 && argument.charAt(0) == '\'' && argument.charAt(argument.length() - 1) == '\'') {
-            return argument.substring(1, argument.length() - 1);
+            return argument.substring(1, argument.length() - 1).strip();
         }
         return argument;
     }

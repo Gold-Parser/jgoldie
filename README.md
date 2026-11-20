@@ -201,8 +201,11 @@ What the real templates required (none of it is obvious from the format descript
 
 Behaviour that the format description does not specify, which I chose by judgment (please check these against the Builder if exact output matters):
 
-1. **Names for punctuation in identifiers.** `-` is `Minus` and `+` is `Plus` (documented). The rest (`Lparan`, `Rparan`, `Times`, `Div`, `Semi`, `Eq`, `Lt`, `Gt`...) follow
-   the Builder's skeleton-program conventions as I remember them, including its `Lparan` spelling. A run of punctuation is one word (`--` is `Minusminus` in ProperCase);
+1. **Names for punctuation in identifiers.** These match `BuilderUtility.CharNameShort` exactly, confirmed against GOLD Parser Builder's own decompiled source
+   (`ProgramTemplate.cs` / `BuilderUtility.cs`): `-` is `Minus`, `+` is `Plus`, `(`/`)` are `LParen`/`RParen` (not `Lparan`/`Rparan`, an earlier guess this project
+   has since corrected), `'` is `Apost`, `[`/`]` are `LBracket`/`RBracket`, `{`/`}` are `LBrace`/`RBrace`, `` ` `` is `Accent`, and so on for the rest of ASCII
+   punctuation (`Times`, `Div`, `Semi`, `Eq`, `Lt`, `Gt`...). Any character the Builder doesn't name (everything outside ASCII punctuation) passes through
+   literally, rather than becoming a synthetic `Uxxxx` name as an earlier version of this project guessed. A run of punctuation is one word (`--` is `Minusminus` in ProperCase);
    characters without a name become `U` plus their hex code.
 2. **Defaults** when a template omits the tags: ProperCase, separator `_`, prefixes `Symbol` and `Rule`. These are the values in the format description's examples,
    and several shipped templates (Kessels, Generic - All Tables) omit `##ID-CASE` yet the documentation's output shows `Symbol_Minus`.
@@ -310,7 +313,7 @@ fails, since it only reads the state's own action table.
 style), its shift/reduce/goto/accept actions, and for every conflict found during generation a plain-language
 explanation plus a *shortest input* that reaches it, e.g. `if Id Id . else` for the classic dangling-else conflict.
 "Shortest" means fewest input tokens, found by Dijkstra's algorithm over the parser's states (`ShortestInputs`), where
-a non-terminal costs as many tokens as the shortest string it can derive - not the fewest grammar symbols, which can
+a non-terminal costs as many tokens as the shortest string it can derive — not the fewest grammar symbols, which can
 be a different (and longer) answer. A `.` marks the parser's position; literal terminals are quoted so a literal `.`
 cannot be mistaken for it. `LalrGenerator` can keep its item sets and conflicts as data (`LalrAnalysis`) instead of
 only turning them into diagnostic text; `ReduceReduceChecker.find` likewise returns conflicts as data. Compiling
@@ -325,14 +328,14 @@ length).
 
 **Java templates and seven-to-nine case filters.** `CaseStyle` (used by both `.pgt`'s `%ID%` and Pebble's filters) grew
 `SnakeCase` and `SnakeUpperCase` alongside the requested `ProperCase`, `Uppercase`, `Lowercase`, `PascalCase`,
-`CamelCase`, `KebabCase` and `KebabUpperCase`. `JavaEscape` (new) escapes text for a Java string literal or comment -
+`CamelCase`, `KebabCase` and `KebabUpperCase`. `JavaEscape` (new) escapes text for a Java string literal or comment —
 doubled backslashes (which also defuses `\u0041`-style sequences so they survive even inside a comment), short
 escapes for quotes and control characters, octal for the rest, and `\uXXXX` for anything outside printable ASCII.
 It is exposed as the `EscapeJava` Pebble filter and as `.Java` variables in `.pgt` templates (`%Name.Java%`,
 `%Description.Java%`, etc., alongside the existing `.XML` ones), with the matching conversions in `pgt2pebble`.
 Checked against the real `javac`, not just by reading escaped output: 400+ random strings (nested quotes, raw
 backslashes, surrogate pairs, control characters, text that looks like a comment terminator) are escaped, embedded as
-Java string literals *and* as comments in a generated source file, compiled with the JDK compiler, and read back -
+Java string literals *and* as comments in a generated source file, compiled with the JDK compiler, and read back —
 every one must equal the original exactly.
 
 **A Java "static language" template**, `templates/Java_-_Static_Language.pgt`, the Java counterpart of the original
@@ -344,6 +347,47 @@ and runs correctly. Checked against the real `javac` for both `calc` and `dlex`:
 class is loaded and exercised through reflection, and it parses correctly and raises the new "Expected" list on bad
 input.
 
+## Checked against the real GOLD Parser Builder source
+
+A decompiled copy of GOLD Parser Builder's own implementation (`ProgramTemplate.cs`, `BuilderUtility.cs`, `TemplateTag.cs`,
+`TemplateText.cs`, `TemplateHeader.cs` and related files) became available and was read in full. Where it disagreed with this
+project's earlier, unsourced guesses, five files were corrected to match it:
+
+- **`SpecialCharacterNames.java`**: the special-character-to-word table had several wrong spellings, now fixed to match
+  `BuilderUtility.CharNameShort` exactly — `Apost` (was `Apos`), `LParen`/`RParen` (was `Lparan`/`Rparan`), `LBracket`/`RBracket`
+  (was `Lbracket`/`Rbracket`), `LBrace`/`RBrace` (was `Lbrace`/`Rbrace`), `Accent` (was `Accentgrave`). This changes generated
+  identifiers for any grammar with parentheses, brackets or braces as literals — for example `calc.grm`'s
+  `RULE_VALUE_LPARAN_RPARAN` is now `RULE_VALUE_LPAREN_RPAREN` — so every place that name appeared (tests, this README) was
+  updated to match. A character outside the Builder's own table (anything non-ASCII) is now passed through literally, as
+  `CharNameShort`'s own default case does, rather than becoming an invented `Uxxxx` name.
+- **`IdCase.java`** (a direct, minimal dependency of `RenderSettings.java` and `TemplateParser.java`, both listed): `GetTypeCase`
+  never errors on a bad `##ID-CASE` value, it silently falls back to `AsIs`; `parse` now matches that instead of throwing, and
+  also accepts `PascalCase` as the confirmed synonym for `Propercase` that `GetTypeCase` itself recognises. `Camelcase` is
+  accepted too (so it doesn't throw either) but isn't yet true camelCase — that needs `IdentifierGenerator` to know a word's
+  position, which is outside this file.
+- **`SettingType.java`** / **`RenderSettings.java`**: `IsGlobalName` recognises four settings this project didn't — `ID-USE-RULE-BODY`,
+  `TRUE-VALUE`, `FALSE-VALUE`, `UNSET-VALUE` — so a template using them used to be rejected as having an unknown tag. They're
+  recognised and stored faithfully now, with the Builder's own default (`ID-USE-RULE-BODY` is true unless the value is
+  case-insensitively exactly `"False"`). None of the four changes generated output yet: wiring `ID-USE-RULE-BODY` into how rule
+  identifiers are built is `IdentifierGenerator`'s job, and the other three aren't substituted into anything in the reference
+  implementation either, since they matter for GOLD 5's lexical groups, which this project's `Language` model doesn't represent.
+- **`TemplateParser.java`**: two confirmed fixes. `CleanValue` trims the text between a value's quotes, not just removes the
+  quotes, so `##DELIMITER ' '` is an *empty* delimiter, not a one-space one — matched exactly, including the part that looks
+  like a quirk. And `PROPERTIES`/`PRODUCTIONS`/`PRODUCTION-TABLE`/`PRODUCTION-SYMBOLS` are accepted as the Builder's own
+  synonyms for `PARAMETERS`/`RULES`/`RULE-TABLE`/`RULE-SYMBOLS`, normalised before any other lookup, without needing to change
+  `BlockType.java`'s own tag names.
+- **`TemplateHeader.java`**: checked field-by-field against the reference's own header class and found to already match exactly
+  (same seven fields, same names); no change was needed, beyond a doc comment recording that the check was done.
+
+One thing deliberately **not** changed to match the reference: GOLD's own tag line must start with `##` at the very first column,
+no leading whitespace at all, while this project tolerates an indented tag (and has a test for it). No bundled template needs
+the leniency, but being more forgiving than GOLD here never produces different output for a real template, so it was kept.
+`%Variable%` expansion (`VariableExpander.java`, not in this round's scope) also turned out to work differently in the
+reference — an unterminated or unrecognised `%...%` is still consumed and replaced (usually with nothing) rather than left as
+literal text, `%%` collapses to a literal `%`, and there's a documented `%COL:n%` column-padding directive this project has no
+equivalent for — these are worth a closer look in a follow-up, since they'd change how existing templates with raw `%` signs
+(printf-style format strings, say) are handled.
+
 ## What is not ported
 
 - **`altercgt`**, **`gendocs`**, **`updateServerDocs`**: auxiliary tools (`gendocs` / `updateServerDocs` are for the author's website).
@@ -351,7 +395,7 @@ input.
 
 ## Verification
 
-- 426 JUnit 5 tests (400 of them have been run; see the Pebble section for the other 26, which need the real Pebble engine)
+- 442 JUnit 5 tests (416 of them have been run; see the Pebble section for the other 26, which need the real Pebble engine)
   (`mvn test`). Highlights: `CgtDumperTest` reproduces the original D `dumpcgt` output for `calc.cgt`
   **byte for byte** (`lang/calc.cgt.txt`); all five bundled `.cgt` files load, validate and survive a write/read round trip;
   every bundled `.grm` file parses with `grm.cgt`; lexer backtracking, error merging, comment modes, line endings and invalid UTF

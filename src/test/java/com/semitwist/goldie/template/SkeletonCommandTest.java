@@ -84,7 +84,7 @@ class SkeletonCommandTest {
             Path out = dir.resolve("calc.h");
             Outcome o = run("skeleton", "templates/C_-_Defines.pgt", "lang/calc.grm", "-o", out.toString(), "--eol", "lf");
             assertEquals(0, o.code(), o.err());
-            assertTrue(Files.readString(out).contains("#define PS_VALUE_LPARAN_RPARAN"));
+            assertTrue(Files.readString(out).contains("#define PS_VALUE_LPAREN_RPAREN"));
         });
     }
 

@@ -197,7 +197,9 @@ class ProgramTemplateParserTest {
     @Test
     void anEmptyQuotedValueIsAnEmptyString() {
         assertEquals("", parse("##ID-SEPARATOR ''\nx\n").initialSettings().idSeparator());
-        assertEquals(" ", parse("##DELIMITER ' '\nx\n").initialSettings().delimiter());
+        // Matches GOLD's own CleanValue: the text between the quotes is trimmed too, so a delimiter of
+        // nothing but whitespace becomes empty, not whitespace.
+        assertEquals("", parse("##DELIMITER ' '\nx\n").initialSettings().delimiter());
     }
 
     @Test
@@ -267,9 +269,64 @@ class ProgramTemplateParserTest {
     }
 
     @Test
-    void unknownIdCaseIsAnErrorWithItsLine() {
-        String message = error("a\n##ID-CASE Shouting\n");
-        assertTrue(message.startsWith("t.pgt(2): Unknown ID-CASE 'Shouting'"), message);
+    void anUnknownIdCaseSilentlyFallsBackLikeGoldsOwnParserDoes() {
+        // GOLD Parser Builder's GetTypeCase never errors on a bad value; it quietly treats it as AsIs.
+        // This project's IdCase.parse matches that, so a template with a typo here no longer fails the build
+        // (it used to), it just gets the words' original capitalisation instead of the one it asked for.
+        ProgramTemplate template = parse("##ID-CASE Shouting\nx\n");
+        assertTrue(template.warnings().isEmpty(), template.warnings().toString());
+        assertEquals(IdCase.NONE, template.initialSettings().idCase());
+    }
+
+    @Test
+    void pascalcaseIsAnAcceptedSynonymForPropercase() {
+        assertEquals(IdCase.PROPER, parse("##ID-CASE PascalCase\nx\n").initialSettings().idCase());
+    }
+
+    @Test
+    void propertiesIsAnAcceptedSynonymForParameters() {
+        ProgramTemplate t = parse("##PROPERTIES\n%Name%\n##END-PROPERTIES\n");
+        assertEquals(BlockType.PARAMETERS, block(t, 0).type());
+    }
+
+    @Test
+    void productionsAndItsSubBlocksAreAcceptedSynonymsForRules() {
+        ProgramTemplate t = parse("##PRODUCTION-TABLE\n##PRODUCTIONS\n##PRODUCTION-SYMBOLS\n%SymbolIndex%\n"
+                + "##END-PRODUCTION-SYMBOLS\n##END-PRODUCTIONS\n##END-PRODUCTION-TABLE\n");
+        TemplateNode.Block table = block(t, 0);
+        assertEquals(BlockType.RULE_TABLE, table.type());
+        TemplateNode.Block rules = (TemplateNode.Block) table.body().get(0);
+        assertEquals(BlockType.RULES, rules.type());
+        assertEquals(BlockType.RULE_SYMBOLS, ((TemplateNode.Block) rules.body().get(0)).type());
+    }
+
+    @Test
+    void mixingASynonymWithItsCanonicalEndTagIsStillAMismatch() {
+        // PRODUCTIONS and RULES are the same block once normalised, so this closes cleanly...
+        assertEquals(BlockType.RULES, block(parse("##PRODUCTIONS\nx\n##END-RULES\n"), 0).type());
+        // ...but a genuinely different block's end tag still doesn't match.
+        assertTrue(error("##PRODUCTIONS\nx\n##END-SYMBOLS\n").contains("does not match"));
+    }
+
+    @Test
+    void theNewlyRecognisedGlobalSettingsNoLongerLookLikeUnknownTags() {
+        ProgramTemplate t = parse("##ID-USE-RULE-BODY 'False'\n##TRUE-VALUE 'Yes'\n##FALSE-VALUE 'No'\n"
+                + "##UNSET-VALUE 'n/a'\nx\n");
+        assertTrue(t.warnings().isEmpty(), t.warnings().toString());
+        RenderSettings settings = t.initialSettings();
+        assertFalse(settings.useRuleBodyForIds());
+        assertEquals("Yes", settings.trueValue());
+        assertEquals("No", settings.falseValue());
+        assertEquals("n/a", settings.unsetValue());
+    }
+
+    @Test
+    void idUseRuleBodyIsTrueUnlessTheValueIsLiterallyFalse() {
+        assertTrue(RenderSettings.defaults().useRuleBodyForIds());
+        assertTrue(parse("##ID-USE-RULE-BODY 'Whatever'\nx\n").initialSettings().useRuleBodyForIds());
+        assertTrue(parse("##ID-USE-RULE-BODY ''\nx\n").initialSettings().useRuleBodyForIds());
+        assertFalse(parse("##ID-USE-RULE-BODY 'FALSE'\nx\n").initialSettings().useRuleBodyForIds());
+        assertFalse(parse("##ID-USE-RULE-BODY 'false'\nx\n").initialSettings().useRuleBodyForIds());
     }
 
     @Test

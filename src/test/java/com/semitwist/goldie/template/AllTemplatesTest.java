@@ -63,7 +63,7 @@ class AllTemplatesTest {
         for (String template : List.of("C-Sharp_-_Calitha", "C-Sharp_-_Calitha_Event_Based", "Delphi_-_Constants_Only",
                 "C_-_Constants_Only", "Generic_-_Constants_Only")) {
             String out = generate(template, "calc").toLowerCase();
-            assertTrue(out.contains("rule_value_lparan_rparan"), template);
+            assertTrue(out.contains("rule_value_lparen_rparen"), template);
             assertTrue(out.contains("symbol_add_exp"), template);
         }
     }
