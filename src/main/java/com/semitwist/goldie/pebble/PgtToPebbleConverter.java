@@ -328,10 +328,15 @@ public final class PgtToPebbleConverter {
     // ---- output ---------------------------------------------------------------------------------------
 
     /**
-     * Writes Pebble text. It keeps Pebble's special sequences out of literal text and makes sure that a tag is
-     * never followed directly by a line break.
+     * Writes Pebble text. It keeps Pebble's special sequences out of literal text and makes sure that a line
+     * break is never written directly after a closing {@code %}} or {@code }}}: Pebble drops one line break
+     * there (its newline trimming), whether the tag was a statement or an expression, so such a line break is
+     * written as an expression that holds a line break ({@code {{ "<LF>" }}}, with a real line feed between the
+     * quotes: Pebble does not process escapes such as backslash-n in strings) instead.
      */
     private static final class Emitter {
+        private static final String NEWLINE_EXPRESSION = "{{ \"\n\" }}";
+
         private final StringBuilder sb = new StringBuilder();
         private boolean afterTag;
         private boolean endsWithRawBrace;
@@ -345,7 +350,7 @@ public final class PgtToPebbleConverter {
         void expression(String expression) {
             closeOpenBrace();
             sb.append("{{ ").append(expression).append(" }}");
-            afterTag = false;
+            afterTag = true;
             endsWithRawBrace = false;
         }
 
@@ -353,29 +358,31 @@ public final class PgtToPebbleConverter {
             if (text.isEmpty()) {
                 return;
             }
-            if (afterTag && text.charAt(0) == '\n') {
-                sb.append("{{ '' }}"); // Pebble would drop this newline otherwise
-            }
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
                 boolean startsDelimiter = c == '{' && i + 1 < text.length() && "{%#".indexOf(text.charAt(i + 1)) >= 0;
                 if (startsDelimiter) {
                     sb.append("{{ '{' }}");
+                    afterTag = true;
+                } else if (c == '\n' && afterTag) {
+                    sb.append(NEWLINE_EXPRESSION); // Pebble would drop this line break otherwise
                 } else {
                     sb.append(c);
+                    afterTag = false;
                 }
             }
             char last = text.charAt(text.length() - 1);
-            endsWithRawBrace = last == '{' && sb.charAt(sb.length() - 1) == '{';
-            afterTag = false;
+            endsWithRawBrace = last == '{' && !afterTag && sb.charAt(sb.length() - 1) == '{';
         }
 
         /** Appends already-converted text after tags written to this emitter. */
         void literalAfter(String converted) {
-            if (afterTag && converted.startsWith("\n")) {
-                sb.append("{{ '' }}");
+            int i = 0;
+            while (afterTag && i < converted.length() && converted.charAt(i) == '\n') {
+                sb.append(NEWLINE_EXPRESSION);
+                i++;
             }
-            sb.append(converted);
+            sb.append(converted, i, converted.length());
         }
 
         /** A raw "{" directly before "{{" would be read as "{{{"; write it as an expression instead. */

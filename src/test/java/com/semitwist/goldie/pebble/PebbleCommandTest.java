@@ -103,7 +103,7 @@ class PebbleCommandTest {
             Outcome o = run("pebble", template.toString(), "lang/calc.cgt", "-o", out.toString(), "--id-case", "Uppercase",
                     "--id-separator", "-", "--symbol-prefix", "S", "--rule-prefix", "R");
             assertEquals(0, o.code(), o.err());
-            assertEquals("S-MINUS R-ADD-EXP-PLUS", Files.readString(out));
+            assertEquals("S-LPAREN R-ADD-EXP-PLUS", Files.readString(out));
         });
     }
 

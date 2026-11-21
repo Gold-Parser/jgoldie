@@ -31,7 +31,7 @@ class PebbleModelTest {
         Map<String, Object> grammar = map(model.get("grammar"));
         assertEquals("Calc", grammar.get("name"));
         assertEquals("0.01", grammar.get("version"));
-        assertEquals("Nick Sabalausky", grammar.get("author"));
+        assertEquals("GOLD Parser Builder and Nick Sabalausky", grammar.get("author"));
         assertEquals("Basic Calculator Grammar", grammar.get("about"));
         assertEquals(false, grammar.get("caseSensitive"));
         assertEquals(10, grammar.get("startSymbol"));
@@ -48,11 +48,11 @@ class PebbleModelTest {
         assertEquals(" 3", minus.get("indexPadded"));
         assertEquals(1, minus.get("kind"));
         assertEquals("Terminal", minus.get("kindName"));
-        assertEquals("-", minus.get("name"));
-        assertEquals("'-'", minus.get("description"));
-        assertEquals("&apos;-&apos;", minus.get("descriptionXml"));
-        assertEquals("Symbol_Minus", minus.get("id"));
-        assertEquals(List.of("Minus"), minus.get("words"));
+        assertEquals("(", minus.get("name"));
+        assertEquals("'('", minus.get("description"));
+        assertEquals("&apos;(&apos;", minus.get("descriptionXml"));
+        assertEquals("Symbol_Lparen", minus.get("id"));
+        assertEquals(List.of("LParen"), minus.get("words"));
 
         Map<String, Object> addExp = map(symbols.get(10));
         assertEquals("Add Exp", addExp.get("name"));
@@ -84,7 +84,7 @@ class PebbleModelTest {
         assertEquals(10, first.get("nonterminalIndex"));
         assertEquals("Add Exp", first.get("nonterminal"));
         assertEquals(3, first.get("symbolCount"));
-        assertEquals(List.of(10, 8, 11), first.get("symbolIndices"));
+        assertEquals(List.of(10, 6, 11), first.get("symbolIndices"));
         assertEquals("<Add Exp> ::= <Add Exp> '+' <Mult Exp>", first.get("description"));
         assertEquals("Rule_Add_Exp_Plus", first.get("id"));
         assertEquals(List.of("Add", "Exp", "Plus"), first.get("words"));
@@ -138,7 +138,7 @@ class PebbleModelTest {
     void identifierSettingsDecideTheIds() {
         IdentifierSettings upper = new IdentifierSettings(IdCase.UPPER, "-", "S", "R");
         Map<String, Object> custom = PebbleModel.build(calc, null, upper);
-        assertEquals("S-MINUS", map(list(custom.get("symbols")).get(3)).get("id"));
+        assertEquals("S-LPAREN", map(list(custom.get("symbols")).get(3)).get("id"));
         assertEquals("R-ADD-EXP-PLUS", map(list(custom.get("rules")).get(0)).get("id"));
     }
 

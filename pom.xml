@@ -15,8 +15,9 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.10.2</junit.version>
-    <!-- Pebble moved to the io.pebbletemplates group and package in 3.2.0; change both together if you change this. -->
-    <pebble.version>3.2.2</pebble.version>
+    <!-- Pebble moved to the io.pebbletemplates group and package in 3.2.0; change both together if you change this.
+         4.x still runs on Java 8+ and pulls in slf4j-api 2.x; Caffeine is an optional dependency we do not use. -->
+    <pebble.version>4.1.3</pebble.version>
   </properties>
 
   <dependencies>

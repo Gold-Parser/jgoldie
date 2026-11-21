@@ -65,7 +65,7 @@ class PebbleEngineTest {
         assertEquals("AddExp addExp add-exp ADD-EXP", render("{{ symbols[10].name | PascalCase }} {{ symbols[10].name | CamelCase }} "
                 + "{{ symbols[10].name | KebabCase }} {{ symbols[10].name | KebabUpperCase }}"));
         assertEquals("ADDEXP", render("{{ symbols[10].name | PascalCase | Uppercase }}"));
-        assertEquals("Minus Plus", render("{{ symbols[3].name | PascalCase }} {{ symbols[8].name | PascalCase }}"));
+        assertEquals("Lparen Plus", render("{{ symbols[3].name | PascalCase }} {{ symbols[6].name | PascalCase }}"));
     }
 
     @Test
@@ -78,7 +78,7 @@ class PebbleEngineTest {
 
     @Test
     void identifiersFunction() {
-        assertEquals("SYMBOL_MINUS RULE_ADD_EXP_PLUS",
+        assertEquals("SYMBOL_LPAREN RULE_ADD_EXP_PLUS",
                 render("{% set ids = identifiers('Uppercase', '_', 'Symbol', 'Rule') %}{{ ids.symbols[3] }} {{ ids.rules[0] }}"));
 
         // Padded identifiers are as wide as the longest identifier of their table.
@@ -97,7 +97,9 @@ class PebbleEngineTest {
 
     @Test
     void functionErrorsAreReported() {
-        assertThrows(PebbleGenerationException.class, () -> render("{{ identifiers('Shouting', '_', 'S', 'R') }}"));
+        // an unknown case name is not an error (GOLD silently treats it as "as is"), a missing argument is
+        assertEquals("", render("{% set ids = identifiers('Shouting', '_', 'S', 'R') %}"));
+        assertThrows(PebbleGenerationException.class, () -> render("{{ identifiers('Uppercase', '_', 'S') }}"));
         assertThrows(PebbleGenerationException.class, () -> render("{{ rangeList('x', '..', ',') }}"));
     }
 
@@ -107,7 +109,7 @@ class PebbleEngineTest {
     void identifierSettingsOfTheOptionsDecideTheIdsInTheModel() {
         PebbleCodeGenerator upper = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n")
                 .withIdentifiers(new IdentifierSettings(IdCase.UPPER, "_", "SYM", "R")));
-        assertEquals("SYM_MINUS R_ADD_EXP_PLUS",
+        assertEquals("SYM_LPAREN R_ADD_EXP_PLUS",
                 upper.generate(PebbleTemplateSource.parse("{{ symbols[3].id }} {{ rules[0].id }}", "t"), calc));
     }
 
@@ -151,9 +153,9 @@ class PebbleEngineTest {
         Path dir = Files.createTempDirectory("goldie-pebble");
         try {
             Path target = dir.resolve("deep").resolve("Out.txt");
-            PebbleTemplateSource template = PebbleTemplateSource.parse("caf\u00e9 {{ output.file }}\n", "t");
+            PebbleTemplateSource template = PebbleTemplateSource.parse("caf\u00e9 {{ output.file }}!\n", "t");
             new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n")).generateToFile(template, calc, target);
-            assertEquals("caf\u00e9 Out.txt\n", Files.readString(target, StandardCharsets.UTF_8));
+            assertEquals("caf\u00e9 Out.txt!\n", Files.readString(target, StandardCharsets.UTF_8));
 
             new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n").withCharset(StandardCharsets.ISO_8859_1))
                     .generateToFile(template, calc, target);

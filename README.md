@@ -289,16 +289,18 @@ Like the other descriptive tags it is informative for now (it may later be used 
 `TemplateHeader.systemVersion()`, shown by `skeleton --info`, and carried through conversion. (The format description attributes that sentence to `##ENGINE-NAME`;
 both tags exist side by side here.)
 
-**Packaging.** Pebble 3.2.2 (`io.pebbletemplates:pebble`) is a dependency; `mvn package` copies it and its dependencies to `target/lib`, which the jar's manifest names,
+**Packaging.** Pebble 4.1.3 (`io.pebbletemplates:pebble`) is a dependency; `mvn package` copies it and its dependencies to `target/lib`, which the jar's manifest names,
 so `java -jar target/goldie-*.jar` keeps working from that folder. SLF4J may print a "no providers" notice; add a binding such as `slf4j-simple` to silence it.
 
 **What has and has not been checked.** The case styles, the data model, directive parsing, `##SYSTEM-VERSION`, the converter's output text and the
 `pgt2pebble` command are covered by tests that run without Pebble. The converter was also checked by evaluating its output with a small interpreter for the
 Pebble subset it emits (not part of this project): for all eleven shipped templates with four grammars, with newline trimming on and off, and for 18 adversarial
 templates (braces next to variables, delimiters, blank lines after tags...), the result equals the `.pgt` generator's output exactly. **The code that calls the real Pebble engine
-(`PebbleCodeGenerator`, `GoldieExtension`, `CaseFilter`) was written against the Pebble 3.2 API from memory and has never been run**, because Pebble was not available where this was built. Twenty-six
-tests exercise it (`PebbleEngineTest`, `PebbleEquivalenceTest`, `PebbleCommandTest`); the most important is `PebbleEquivalenceTest`, which renders every converted template with
-the real engine and compares it with the `.pgt` output. If one fails, the likely causes are the exact package or signature of a Pebble interface (`Filter.apply`,
+(`PebbleCodeGenerator`, `GoldieExtension`, `CaseFilter`) has now been run against Pebble 4.1.3** (built from its source tag, with unbescape 1.1.7 and slf4j-api 2.0.20; Caffeine
+and the servlet loaders were left out). Running it found one converter bug, now fixed: Pebble drops a line break after a closing `}}` as well as after `%}`, so the converter
+writes each line break that would follow one as the expression `{{ "<LF>" }}` (a real line feed between the quotes; Pebble does not process `\n` in strings). The
+tests that exercise it (`PebbleEngineTest`, `PebbleEquivalenceTest`, `PebbleCommandTest`); the most important is `PebbleEquivalenceTest`, which renders every converted template with
+the real engine and compares it with the `.pgt` output. If one fails after a Pebble upgrade, the likely causes are the signature of a Pebble interface (`Filter.apply`,
 `Function.execute`) or Pebble's newline trimming.
 
 ## Error messages, LALR reports, and more code generation

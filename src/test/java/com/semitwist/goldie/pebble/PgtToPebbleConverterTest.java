@@ -26,41 +26,41 @@ class PgtToPebbleConverterTest {
 
     @Test
     void blocksBecomeForLoopsGluedToTheirText() {
-        assertEquals("a\n{% for symbol in symbols %}{{ symbol.name }}\n{% endfor %}b\n",
+        assertEquals("a\n{% for symbol in symbols %}{{ symbol.name }}{{ \"\n\" }}{% endfor %}b\n",
                 convert("a\n##SYMBOLS\n%Name%\n##END-SYMBOLS\nb\n"));
     }
 
     @Test
     void everyBlockTypeHasItsLoop() {
-        assertEquals("{% for rule in rules %}{% for ruleSymbol in rule.symbolIndices %}{{ ruleSymbol }}\n{% endfor %}{% endfor %}",
+        assertEquals("{% for rule in rules %}{% for ruleSymbol in rule.symbolIndices %}{{ ruleSymbol }}{{ \"\n\" }}{% endfor %}{% endfor %}",
                 convert("##RULES\n##RULE-SYMBOLS\n%SymbolIndex%\n##END-RULE-SYMBOLS\n##END-RULES\n"));
-        assertEquals("{% for charSet in charSets %}{% for codePoint in charSet.chars %}{{ codePoint }}\n{% endfor %}{% endfor %}",
+        assertEquals("{% for charSet in charSets %}{% for codePoint in charSet.chars %}{{ codePoint }}{{ \"\n\" }}{% endfor %}{% endfor %}",
                 convert("##CHAR-SETS\n##CHARS\n%UnicodeIndex%\n##END-CHARS\n##END-CHAR-SETS\n"));
-        assertEquals("{% for dfaState in dfa.states %}{% for dfaEdge in dfaState.edges %}{{ dfaEdge.target }}\n{% endfor %}{% endfor %}",
+        assertEquals("{% for dfaState in dfa.states %}{% for dfaEdge in dfaState.edges %}{{ dfaEdge.target }}{{ \"\n\" }}{% endfor %}{% endfor %}",
                 convert("##DFA-STATES\n##DFA-EDGES\n%Target%\n##END-DFA-EDGES\n##END-DFA-STATES\n"));
-        assertEquals("{% for lalrState in lalr.states %}{% for lalrAction in lalrState.actions %}{{ lalrAction.actionName }}\n{% endfor %}{% endfor %}",
+        assertEquals("{% for lalrState in lalr.states %}{% for lalrAction in lalrState.actions %}{{ lalrAction.actionName }}{{ \"\n\" }}{% endfor %}{% endfor %}",
                 convert("##LALR-STATES\n##LALR-ACTIONS\n%Action.Name%\n##END-LALR-ACTIONS\n##END-LALR-STATES\n"));
     }
 
     @Test
     void tableWrappersAndParametersAddNoTags() {
-        assertEquals("{{ symbols | length }}\n", convert("##SYMBOL-TABLE\n%Count%\n##END-SYMBOL-TABLE\n"));
-        assertEquals("{{ dfa.states | length }} {{ dfa.initialState }}\n",
+        assertEquals("{{ symbols | length }}{{ \"\n\" }}", convert("##SYMBOL-TABLE\n%Count%\n##END-SYMBOL-TABLE\n"));
+        assertEquals("{{ dfa.states | length }} {{ dfa.initialState }}{{ \"\n\" }}",
                 convert("##DFA-TABLE\n%Count% %InitialState%\n##END-DFA-TABLE\n"));
-        assertEquals("{{ grammar.name }} {{ grammar.caseSensitive ? 'True' : 'False' }} {{ grammar.startSymbol }}\n",
+        assertEquals("{{ grammar.name }} {{ grammar.caseSensitive ? 'True' : 'False' }} {{ grammar.startSymbol }}{{ \"\n\" }}",
                 convert("##PARAMETERS\n%Name% %CaseSensitive% %StartSymbol%\n##END-PARAMETERS\n"));
     }
 
     @Test
     void innerVariablesCanUseTheTableVariablesOfALoopWithoutItsWrapper() {
-        assertEquals("{% for symbol in symbols %}{{ symbols | length }}\n{% endfor %}", convert("##SYMBOLS\n%Count%\n##END-SYMBOLS\n"));
+        assertEquals("{% for symbol in symbols %}{{ symbols | length }}{{ \"\n\" }}{% endfor %}", convert("##SYMBOLS\n%Count%\n##END-SYMBOLS\n"));
     }
 
     @Test
     void variablesResolveToTheInnermostBlockThatDefinesThem() {
         // %Value% is the rule number in RULES but the action's target in LALR-ACTIONS.
-        assertEquals("{% for rule in rules %}{{ rule.index }}\n{% endfor %}"
-                        + "{% for lalrState in lalr.states %}{% for lalrAction in lalrState.actions %}{{ lalrAction.value }}|{{ lalrState.index }}\n{% endfor %}{% endfor %}",
+        assertEquals("{% for rule in rules %}{{ rule.index }}{{ \"\n\" }}{% endfor %}"
+                        + "{% for lalrState in lalr.states %}{% for lalrAction in lalrState.actions %}{{ lalrAction.value }}|{{ lalrState.index }}{{ \"\n\" }}{% endfor %}{% endfor %}",
                 convert("##RULES\n%Value%\n##END-RULES\n##LALR-STATES\n##LALR-ACTIONS\n%Value%|%Index%\n##END-LALR-ACTIONS\n##END-LALR-STATES\n"));
     }
 
@@ -68,9 +68,9 @@ class PgtToPebbleConverterTest {
 
     @Test
     void theDelimiterIsBlankedAfterTheLastItem() {
-        assertEquals("{% for rule in rules %}{{ rule.index }}{{ loop.last ? ' ' : ',' }}\n{% endfor %}",
+        assertEquals("{% for rule in rules %}{{ rule.index }}{{ loop.last ? ' ' : ',' }}{{ \"\n\" }}{% endfor %}",
                 convert("##DELIMITER ','\n##RULES\n%Index%%Delimiter%\n##END-RULES\n"));
-        assertEquals("{% for rule in rules %}{{ loop.last ? '  ' : ';;' }}\n{% endfor %}",
+        assertEquals("{% for rule in rules %}{{ loop.last ? '  ' : ';;' }}{{ \"\n\" }}{% endfor %}",
                 convert("##RULES\n##DELIMITER ';;'\n%Delimiter%\n##END-RULES\n"));
     }
 
@@ -82,15 +82,15 @@ class PgtToPebbleConverterTest {
     @Test
     void delimitersAreChosenForTheLoopTheyAreUsedIn() {
         String text = convert("##DELIMITER ','\n##RULES\n##RULE-SYMBOLS\n%Delimiter%\n##END-RULE-SYMBOLS\n%Delimiter%\n##END-RULES\n");
-        assertEquals("{% for rule in rules %}{% for ruleSymbol in rule.symbolIndices %}{{ loop.last ? ' ' : ',' }}\n{% endfor %}"
-                + "{{ loop.last ? ' ' : ',' }}\n{% endfor %}", text);
+        assertEquals("{% for rule in rules %}{% for ruleSymbol in rule.symbolIndices %}{{ loop.last ? ' ' : ',' }}{{ \"\n\" }}{% endfor %}"
+                + "{{ loop.last ? ' ' : ',' }}{{ \"\n\" }}{% endfor %}", text);
     }
 
     @Test
     void settingsAtTheTopApplyFromThereOn() {
         // No delimiter yet in the first block, so %Delimiter% is empty there; ';' from the second block on.
-        assertEquals("{% for rule in rules %}{{ '' }}\n{% endfor %}"
-                        + "{% for rule in rules %}{{ loop.last ? ' ' : ';' }}\n{% endfor %}",
+        assertEquals("{% for rule in rules %}{{ \"\n\" }}{% endfor %}"
+                        + "{% for rule in rules %}{{ loop.last ? ' ' : ';' }}{{ \"\n\" }}{% endfor %}",
                 convert("##RULES\n%Delimiter%\n##END-RULES\n##DELIMITER ';'\n##RULES\n%Delimiter%\n##END-RULES\n"));
     }
 
@@ -108,7 +108,7 @@ class PgtToPebbleConverterTest {
     @Test
     void anUnrepresentableSettingOnlyMattersWhereItIsUsed() {
         // The backslash delimiter would be needed for %Chars.List% but this block never uses it.
-        assertEquals("{% for charSet in charSets %}{{ charSet.index }}\n{% endfor %}",
+        assertEquals("{% for charSet in charSets %}{{ charSet.index }}{{ \"\n\" }}{% endfor %}",
                 convert("##DELIMITER '\\'\n##CHAR-SETS\n%Index%\n##END-CHAR-SETS\n"));
     }
 
@@ -117,10 +117,10 @@ class PgtToPebbleConverterTest {
     @Test
     void identifiersUseTheFunctionWithTheSettingsInEffect() {
         assertEquals("{% set ids = identifiers('Uppercase', '_', 'Symbol', 'Rule') %}"
-                        + "{% for symbol in symbols %}{{ ids.symbols[symbol.index] }}|{{ ids.symbolsPadded[symbol.index] }}\n{% endfor %}",
+                        + "{% for symbol in symbols %}{{ ids.symbols[symbol.index] }}|{{ ids.symbolsPadded[symbol.index] }}{{ \"\n\" }}{% endfor %}",
                 convert("##ID-CASE UPPERCASE\n##SYMBOLS\n%ID%|%ID.Padded%\n##END-SYMBOLS\n"));
         assertEquals("{% set ids = identifiers('ProperCase', '_', 'Symbol', 'Rule') %}"
-                        + "{% for rule in rules %}{{ ids.rules[rule.index] }}|{{ ids.rulesPadded[rule.index] }}\n{% endfor %}",
+                        + "{% for rule in rules %}{{ ids.rules[rule.index] }}|{{ ids.rulesPadded[rule.index] }}{{ \"\n\" }}{% endfor %}",
                 convert("##RULES\n%ID%|%ID.Padded%\n##END-RULES\n"));
     }
 
@@ -130,7 +130,7 @@ class PgtToPebbleConverterTest {
         assertTrue(text.startsWith("{% set ids = identifiers('ProperCase', '_', 'Symbol', 'Rule') %}"
                 + "{% set ids2 = identifiers('None', '', 'Symbol', 'Rule') %}{% for symbol in symbols %}"), text);
         assertTrue(text.contains("{{ ids2.symbols[symbol.index] }}"), text);
-        assertTrue(text.endsWith("{% for rule in rules %}{{ ids.rules[rule.index] }}\n{% endfor %}"), text);
+        assertTrue(text.endsWith("{% for rule in rules %}{{ ids.rules[rule.index] }}{{ \"\n\" }}{% endfor %}"), text);
     }
 
     @Test
@@ -140,7 +140,7 @@ class PgtToPebbleConverterTest {
 
     @Test
     void charSetListsUseTheDelimiterAndRangeSeparator() {
-        assertEquals("{% for charSet in charSets %}{{ charSet.chars | join(', ') }}|{{ rangeList(charSet.index, '-', ',') }}|{{ charSet.xml }}\n{% endfor %}",
+        assertEquals("{% for charSet in charSets %}{{ charSet.chars | join(', ') }}|{{ rangeList(charSet.index, '-', ',') }}|{{ charSet.xml }}{{ \"\n\" }}{% endfor %}",
                 convert("##DELIMITER ','\n##RANGE-CHARS '-'\n##CHAR-SETS\n%Chars.List%|%Chars.RangeList%|%Chars.XML%\n##END-CHAR-SETS\n"));
     }
 
@@ -151,7 +151,7 @@ class PgtToPebbleConverterTest {
         assertEquals("printf(\"%s %d%\", %Nope%);\n%Index% 100%\n",
                 convert("printf(\"%s %d%%\", %Nope%);\n%Index% 100%\n"));
         assertEquals("100%\n", convert("100%%\n"));
-        assertEquals("{% for rule in rules %}%Nope% {{ rule.index }}\n{% endfor %}",
+        assertEquals("{% for rule in rules %}%Nope% {{ rule.index }}{{ \"\n\" }}{% endfor %}",
                 convert("##RULES\n%Nope% %Index%\n##END-RULES\n"));
     }
 
@@ -176,18 +176,18 @@ class PgtToPebbleConverterTest {
 
     @Test
     void aTagIsNeverFollowedByALineBreak() {
-        // Pebble drops the first newline after a tag, so an empty expression is put in front of each such newline.
-        assertEquals("{% for symbol in symbols %}{{ '' }}\nx\n\n{% endfor %}{{ '' }}\ny\n",
+        // Pebble drops the first newline after a tag or expression, so each such newline is written as an expression.
+        assertEquals("{% for symbol in symbols %}{{ \"\n\" }}x\n\n{% endfor %}{{ \"\n\" }}y\n",
                 convert("##SYMBOLS\n\nx\n\n##END-SYMBOLS\n\ny\n"));
-        assertEquals("{% set ids = identifiers('ProperCase', '_', 'Symbol', 'Rule') %}{{ '' }}\n"
-                        + "{% for symbol in symbols %}{{ ids.symbols[symbol.index] }}\n{% endfor %}",
+        assertEquals("{% set ids = identifiers('ProperCase', '_', 'Symbol', 'Rule') %}{{ \"\n\" }}"
+                        + "{% for symbol in symbols %}{{ ids.symbols[symbol.index] }}{{ \"\n\" }}{% endfor %}",
                 convert("\n##SYMBOLS\n%ID%\n##END-SYMBOLS\n"));
     }
 
     @Test
     void aMissingFinalNewlineIsKept() {
         assertEquals("a\nb", convert("a\nb"));
-        assertEquals("{{ symbols | length }}\n", convert("##SYMBOL-TABLE\n%Count%\n##END-SYMBOL-TABLE"));
+        assertEquals("{{ symbols | length }}{{ \"\n\" }}", convert("##SYMBOL-TABLE\n%Count%\n##END-SYMBOL-TABLE"));
     }
 
     @Test
