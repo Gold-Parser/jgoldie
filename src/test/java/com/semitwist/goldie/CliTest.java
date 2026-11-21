@@ -121,6 +121,88 @@ class CliTest {
     }
 
     @Test
+    void parseReportsEveryErrorOfTheFile() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("bad.calc");
+            Files.writeString(source, "1 + * 3 + 4 ) 5");
+            Outcome o = run("parse", source.toString(), "--lang", "lang/calc.cgt", "--no-tk");
+            assertEquals(1, o.code());
+            assertTrue(o.err().contains("(1:5): Unexpected *: '*'. Expected: '(', '-', Number"), o.err());
+            assertTrue(o.err().contains("(1:13): Unexpected ): ')'"), o.err());
+            assertTrue(o.err().contains("2 Error(s)"), o.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void jsonDiagnosticsGoToStandardOutputAlone() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("bad.calc");
+            Files.writeString(source, "10 + / 20");
+            Outcome o = run("parse", source.toString(), "--lang", "lang/calc.cgt", "--json-diagnostics", "--debug");
+            assertEquals(1, o.code());
+            assertTrue(o.out().startsWith("{\"diagnostics\":[{\"severity\":\"error\""), o.out());
+            assertTrue(o.out().endsWith("\"errorCount\":1,\"warningCount\":0}\n"), o.out());
+            assertFalse(o.out().contains("Saving"), o.out());
+            assertEquals("", o.err());
+            assertTrue(Files.exists(Path.of(source + ".tk.json")), "the token file is still written");
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void jsonDiagnosticsForAValidFileAreEmpty() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("ok.calc");
+            Files.writeString(source, "1 + 2");
+            Outcome o = run("parse", source.toString(), "--lang", "lang/calc.cgt", "--json-diagnostics", "--no-tk");
+            assertEquals(0, o.code());
+            assertEquals("{\"diagnostics\":[],\"errorCount\":0,\"warningCount\":0}\n", o.out());
+            assertTrue(Files.exists(Path.of(source + ".pt.json")));
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void richDiagnosticsShowTheSourceLine() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("bad.calc");
+            Files.writeString(source, "10 + / 20");
+            Outcome o = run("parse", source.toString(), "--lang", "lang/calc.cgt", "--rich-diagnostics", "--no-tk");
+            assertEquals(1, o.code());
+            assertTrue(o.err().contains("1 | 10 + / 20\n  |      ^ unexpected token\n"), o.err());
+            assertTrue(o.err().contains("= help: remove `/`"), o.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void theNumberOfExpectedTokensAndOfErrorsCanBeLimited() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("bad.calc");
+            Files.writeString(source, "1 2 + 3 + * 4");
+            Outcome o = run("parse", source.toString(), "--lang", "lang/calc.cgt", "--no-tk",
+                    "--max-expected", "2", "--max-errors", "1");
+            assertTrue(o.err().contains("Expected: ')', '*', ... (4 more)"), o.err());
+            assertTrue(o.err().contains("2 Error(s)"), "the count is of all errors found: " + o.err());
+            assertFalse(o.err().contains("Unexpected *"), "only the first error is listed: " + o.err());
+            assertEquals(1, run("parse", source.toString(), "--max-errors", "0").code());
+            assertEquals(1, run("parse", source.toString(), "--max-expected", "x").code());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
     void parseRejectsBadUsage() {
         assertEquals(1, run("parse", "a", "b").code());
         assertEquals(1, run("parse", "--bogus").code());

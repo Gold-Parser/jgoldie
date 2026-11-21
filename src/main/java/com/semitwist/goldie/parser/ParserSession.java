@@ -28,6 +28,8 @@ final class ParserSession {
     private final List<Integer> rulesUsed = new ArrayList<>();
     private int state;
     private boolean done;
+    private Token lastShifted;
+    private int shifts;
 
     ParserSession(Language lang, TokenFactory tokenFactory, SignificantTokenStream input) {
         this.lang = lang;
@@ -37,6 +39,10 @@ final class ParserSession {
     }
 
     boolean isDone() { return done; }
+    /** The last real token the parser consumed, or null. */
+    Token lastShifted() { return lastShifted; }
+    /** How many real tokens have been consumed so far. */
+    int shiftCount() { return shifts; }
     void finish() { done = true; }
     SignificantTokenStream input() { return input; }
 
@@ -63,6 +69,98 @@ final class ParserSession {
         return expected;
     }
 
+    /** The terminals (not the end of input) the current state has an action for, sorted like {@link #expectedTerminals}. */
+    List<Symbol> expectedTerminalSymbols() {
+        List<Symbol> symbols = new ArrayList<>();
+        for (LalrAction action : lang.lalrState(state).actions()) {
+            Symbol symbol = lang.symbol(action.symbolId());
+            if (symbol.type() == SymbolType.TERMINAL && !symbols.contains(symbol)) {
+                symbols.add(symbol);
+            }
+        }
+        Comparator<Symbol> byDescription = Comparator.comparing(
+                (Symbol s) -> SymbolDescriptions.of(s), String.CASE_INSENSITIVE_ORDER);
+        symbols.sort(byDescription.thenComparing((Symbol s) -> SymbolDescriptions.of(s)));
+        return symbols;
+    }
+
+    /** The states from the start of the parse to the current one; the last is the current state. */
+    List<Integer> statePath() {
+        List<Integer> path = new ArrayList<>(stateStack);
+        path.add(state);
+        return path;
+    }
+
+    /** How many tokens are on the stack (the most that {@link #popTo} can remove). */
+    int stackSize() {
+        return tokenStack.size();
+    }
+
+    /**
+     * Whether the parser, after dropping {@code popped} tokens from the stack, could take these terminals one after
+     * the other (reducing as needed) without error. The session itself is not changed. The last of them may be the
+     * end of input, in which case reaching the accept action counts as success.
+     */
+    boolean wouldAccept(int popped, int... symbolIds) {
+        List<Integer> path = statePath();
+        path = new ArrayList<>(path.subList(0, path.size() - popped));
+        for (int symbolId : symbolIds) {
+            while (true) {
+                int top = path.get(path.size() - 1);
+                LalrAction action = lang.lalrState(top).actionFor(symbolId).orElse(null);
+                if (action == null) {
+                    return false;
+                }
+                switch (action.type()) {
+                    case SHIFT -> {
+                        path.add(action.target());
+                    }
+                    case ACCEPT -> {
+                        return true;
+                    }
+                    case REDUCE -> {
+                        Rule rule = lang.rule(action.target());
+                        int size = rule.subSymbolIndices().size();
+                        if (size >= path.size()) {
+                            return false;
+                        }
+                        path.subList(path.size() - size, path.size()).clear();
+                        int from = path.get(path.size() - 1);
+                        LalrAction go = lang.lalrState(from).actionFor(rule.symbolIndex()).orElse(null);
+                        if (go == null || go.type() != LalrActionType.GOTO) {
+                            return false;
+                        }
+                        path.add(go.target());
+                        continue;
+                    }
+                    default -> {
+                        return false;
+                    }
+                }
+                break;
+            }
+        }
+        return true;
+    }
+
+    /** Drops {@code popped} tokens (and their states) from the stack; the tree being built is then incomplete. */
+    void popTo(int popped) {
+        if (popped <= 0) {
+            return;
+        }
+        int keep = tokenStack.size() - popped;
+        state = stateStack.get(keep);
+        tokenStack.subList(keep, tokenStack.size()).clear();
+        stateStack.subList(keep, stateStack.size()).clear();
+    }
+
+    /** Takes a token that is not in the input (an insertion): like a shift that leaves the input where it is. */
+    void shiftSynthetic(Token token, int targetState) {
+        tokenStack.add(token);
+        stateStack.add(state);
+        state = targetState;
+    }
+
     Optional<LalrAction> actionFor(Token token) {
         return lang.lalrState(state).actionFor(token.symbol().id());
     }
@@ -72,6 +170,8 @@ final class ParserSession {
         stateStack.add(state);
         input.consume();
         state = targetState;
+        lastShifted = token;
+        shifts++;
     }
 
     void reduce(int ruleId) {

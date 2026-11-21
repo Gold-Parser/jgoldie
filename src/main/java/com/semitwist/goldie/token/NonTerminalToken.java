@@ -49,7 +49,7 @@ public non-sealed class NonTerminalToken extends Token {
             return SourceSpan.unknown();
         }
         SourceSpan first = firstLeaf.span();
-        return new SourceSpan(first.file(), first.line(), first.column(), first.startIndex(), lastLeaf.span().endIndex());
+        return first.through(lastLeaf.span());
     }
 
     @Override public final SourceSpan span() { return span; }

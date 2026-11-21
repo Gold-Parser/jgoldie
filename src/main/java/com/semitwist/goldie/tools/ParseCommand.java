@@ -2,11 +2,14 @@ package com.semitwist.goldie.tools;
 
 import com.semitwist.goldie.GoldEngine;
 import com.semitwist.goldie.GoldieInfo;
-import com.semitwist.goldie.ParseResult;
 import com.semitwist.goldie.cgt.CgtLanguageLoader;
 import com.semitwist.goldie.exception.GoldieException;
-import com.semitwist.goldie.exception.LexException;
-import com.semitwist.goldie.exception.ParseException;
+import com.semitwist.goldie.ParseReport;
+import com.semitwist.goldie.diagnostic.Diagnostic;
+import com.semitwist.goldie.diagnostic.DiagnosticRenderer;
+import com.semitwist.goldie.diagnostic.JsonDiagnosticRenderer;
+import com.semitwist.goldie.diagnostic.RichDiagnosticRenderer;
+import com.semitwist.goldie.diagnostic.TextDiagnosticRenderer;
 import com.semitwist.goldie.io.SourceReader;
 import com.semitwist.goldie.lexer.LexResult;
 import com.semitwist.goldie.model.Language;
@@ -49,6 +52,16 @@ public final class ParseCommand implements Command {
             -p, --pretty       Pretty format output
             -t, --type <type>  Output type: "json" or "xml" (default: "json")
             --debug            Display debug information
+
+            Errors: all syntax errors found in the file are reported, not only the first. By default
+            each is one line on stderr, followed by the error count.
+
+            --rich-diagnostics  Show each error with the source line and underlines, like a compiler
+            --json-diagnostics  Print the errors as one JSON document on stdout (for editors and
+                                language servers) instead of text on stderr. Nothing else is printed
+                                on stdout in this mode.
+            --max-expected <n>  Name at most n expected tokens in a message; 0 names all (default: 10)
+            --max-errors <n>    Stop after n errors (default: 100)
             """;
 
     @Override public String name() { return "parse"; }
@@ -67,6 +80,8 @@ public final class ParseCommand implements Command {
                     .value("pto", null).value("tko", null)
                     .flag("no-pt", null).flag("no-tk", null)
                     .flag("pretty", "-p").value("type", "-t").flag("debug", null)
+                    .flag("rich-diagnostics", null).flag("json-diagnostics", null)
+                    .value("max-expected", null).value("max-errors", null)
                     .parse(args);
         } catch (Options.UsageException e) {
             return usageError(err, e.getMessage());
@@ -84,6 +99,20 @@ public final class ParseCommand implements Command {
             return usageError(err, "Valid output types are 'json' and 'xml', not '%s'.".formatted(type));
         }
 
+        int maxExpected;
+        int maxErrors;
+        try {
+            maxExpected = Integer.parseInt(options.get("max-expected", "10"));
+            maxErrors = Integer.parseInt(options.get("max-errors", "100"));
+        } catch (NumberFormatException e) {
+            return usageError(err, "--max-expected and --max-errors need a whole number.");
+        }
+        if (maxExpected < 0 || maxErrors < 1) {
+            return usageError(err, "--max-expected must not be negative and --max-errors must be at least 1.");
+        }
+        Mode mode = options.isSet("json-diagnostics") ? Mode.JSON
+                : options.isSet("rich-diagnostics") ? Mode.RICH : Mode.TEXT;
+
         Path source = Path.of(options.positionals().get(0));
         Path langDir = options.isSet("lang-dir") ? Path.of(options.get("lang-dir", "")) : LanguageLocator.defaultLangDir();
         Path langFile = options.isSet("lang") ? Path.of(options.get("lang", "")) : LanguageLocator.inferFor(source, langDir);
@@ -92,44 +121,66 @@ public final class ParseCommand implements Command {
         String tokensOut = options.isSet("no-tk") ? "" : options.get("tko", source + ".tk." + type);
         TreeFormatter formatter = TreeFormatter.of(type, options.isSet("pretty"));
 
+        // In JSON mode stdout carries only the JSON, so progress messages go nowhere.
+        PrintStream progress = mode == Mode.JSON ? new PrintStream(java.io.OutputStream.nullOutputStream()) : out;
         if (options.isSet("debug")) {
-            out.println("Input File: " + source);
-            out.println("Language File: " + langFile);
+            progress.println("Input File: " + source);
+            progress.println("Language File: " + langFile);
         }
 
         try {
             Language language = new CgtLanguageLoader().load(langFile);
-            return process(source, GoldEngine.of(language), treeOut, tokensOut, formatter, out, err) ? 0 : 1;
+            Reporting reporting = new Reporting(mode, maxExpected, maxErrors);
+            return process(source, GoldEngine.of(language), treeOut, tokensOut,
+                    formatter, reporting, progress, out, err) ? 0 : 1;
         } catch (GoldieException | IOException e) {
             err.println(e.getMessage());
             return 1;
         }
     }
 
+    private enum Mode { TEXT, RICH, JSON }
+
+    private record Reporting(Mode mode, int maxExpected, int maxErrors) {}
+
     private boolean process(Path source, GoldEngine engine, String treeOut, String tokensOut,
-                            TreeFormatter formatter, PrintStream out, PrintStream err) throws IOException {
+                            TreeFormatter formatter, Reporting reporting, PrintStream progress,
+                            PrintStream out, PrintStream err) throws IOException {
         String text = SourceReader.readFile(source);
         LexResult lexed = engine.lex(text, source.toString());
 
         if (!tokensOut.isEmpty()) {
-            save("Tokens", tokenListTree(lexed, engine.language()), tokensOut, source, lexed, formatter, out);
+            save("Tokens", tokenListTree(lexed, engine.language()), tokensOut, source, lexed, formatter, progress);
         }
-        if (lexed.hasErrors()) {
-            err.println(new LexException(lexed).getMessage());
+        ParseReport report = engine.check(lexed);
+        if (!report.succeeded()) {
+            report(report, reporting, out, err);
             return false;
         }
-
-        ParseResult parsed;
-        try {
-            parsed = engine.parse(lexed);
-        } catch (ParseException e) {
-            err.println(e.getMessage());
-            return false;
+        if (reporting.mode() == Mode.JSON) {
+            out.print(new JsonDiagnosticRenderer().render(report.diagnostics()));
         }
         if (!treeOut.isEmpty()) {
-            save("Parse Tree", TokenTreeConverter.convert(parsed.root()), treeOut, source, lexed, formatter, out);
+            save("Parse Tree", TokenTreeConverter.convert(report.root()), treeOut, source, lexed, formatter, progress);
         }
         return true;
+    }
+
+    private void report(ParseReport report, Reporting reporting, PrintStream out, PrintStream err) {
+        List<Diagnostic> diagnostics = report.diagnostics();
+        if (diagnostics.size() > reporting.maxErrors()) {
+            diagnostics = diagnostics.subList(0, reporting.maxErrors());
+        }
+        switch (reporting.mode()) {
+            case JSON -> out.print(new JsonDiagnosticRenderer().render(diagnostics));
+            case RICH -> err.print(new RichDiagnosticRenderer(report.source(), reporting.maxExpected())
+                    .render(diagnostics));
+            case TEXT -> {
+                DiagnosticRenderer text = new TextDiagnosticRenderer(reporting.maxExpected());
+                err.print(text.render(diagnostics));
+                err.println(report.errorCount() + " Error(s)");
+            }
+        }
     }
 
     /** Wraps the flat token list in a synthetic "Tokens" non-terminal so it can be serialised as a tree. */

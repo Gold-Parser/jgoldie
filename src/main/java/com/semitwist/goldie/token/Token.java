@@ -49,6 +49,14 @@ public abstract sealed class Token implements Iterable<Token> permits TerminalTo
     public final int line() { return span().line(); }
     /** 1-based column of the token's first character. */
     public final int column() { return span().column(); }
+    /** 1-based line just after the token's last character. */
+    public final int endLine() { return span().endLine(); }
+    /** 1-based column just after the token's last character (exclusive). */
+    public final int endColumn() { return span().endColumn(); }
+    /** 0-based UTF-16 offset of the token's first character in the source. */
+    public final int offset() { return span().offset(); }
+    /** 0-based UTF-16 offset just after the token's last character. */
+    public final int endOffset() { return span().endOffset(); }
     public final int srcIndexStart() { return span().startIndex(); }
     public final int srcIndexEnd() { return span().endIndex(); }
     public final int srcLength() { return span().length(); }

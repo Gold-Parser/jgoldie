@@ -43,7 +43,6 @@
         <configuration>
           <compilerArgs>
             <arg>-Xlint:all</arg>
-            <argLine>-Dline.separator=&#x0A;</argLine>
           </compilerArgs>
         </configuration>
       </plugin>

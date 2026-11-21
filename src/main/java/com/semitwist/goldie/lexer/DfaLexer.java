@@ -128,7 +128,8 @@ public final class DfaLexer implements Lexer {
         private void emit(Symbol symbol, int start, int end) {
             String text = source.substring(start, end);
             CommentMode modeAtStart = commentMode;
-            SourceSpan span = new SourceSpan(filename, lines.lineOf(start), lines.columnOf(start), start, end);
+            SourceSpan span = new SourceSpan(filename, lines.lineOf(start), lines.columnOf(start), start, end,
+                    lines.lineOf(end), lines.columnOf(end));
 
             TerminalToken token = tokenFactory.createTerminal(symbol, text, span, modeAtStart);
             if (symbol.type() == SymbolType.ERROR && !tokens.isEmpty()
@@ -142,7 +143,7 @@ public final class DfaLexer implements Lexer {
 
         private TerminalToken mergeErrors(TerminalToken first, TerminalToken second) {
             SourceSpan a = first.span();
-            SourceSpan merged = new SourceSpan(a.file(), a.line(), a.column(), a.startIndex(), second.span().endIndex());
+            SourceSpan merged = a.through(second.span());
             return tokenFactory.createTerminal(
                     first.symbol(), first.content() + second.content(), merged, first.commentMode());
         }

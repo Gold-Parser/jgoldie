@@ -303,6 +303,51 @@ tests that exercise it (`PebbleEngineTest`, `PebbleEquivalenceTest`, `PebbleComm
 the real engine and compares it with the `.pgt` output. If one fails after a Pebble upgrade, the likely causes are the signature of a Pebble interface (`Filter.apply`,
 `Function.execute`) or Pebble's newline trimming.
 
+## Diagnostics: error recovery, positions and rich messages
+
+**Several errors per file.** `GoldEngine.check(source, filename)` never throws on bad input. It returns a `ParseReport` with
+every problem found, sorted by position, and the parse tree if there were none. (`parse` still throws at the first error, as before.)
+After a syntax error `LalrParser.parseRecovering` repairs the parse in this order of preference: delete the offending token when
+the one after it fits; assume the one terminal that would make it fit was missing (inserted); otherwise panic, dropping input tokens
+and, if needed, parser states until some token fits again. An error within two tokens of a repair is not reported, because it is
+usually an effect of the repair; at most 100 errors are collected; a parse that cannot make the end of input fit stops there. Text the
+lexer could not tokenize is reported too, and a parse error right behind it is left out as a likely consequence. A tree is only returned for
+input without errors, since after a repair it would not match the text. A custom `Parser` that does not override
+`parseRecovering` reports only its first error.
+
+**Positions.** `SourceSpan` (and so every token) has `endLine`, `endColumn` (just after the last character, so exclusive) and `offset()`
+/ `endOffset()` (absolute, 0-based UTF-16). `Token.endLine()`, `endColumn()`, `offset()` and `endOffset()` are the shortcuts. The
+five-argument `SourceSpan` constructor still exists for single-line text. The saved `.pt`/`.tk` files are unchanged, to stay compatible with
+the original tool's format.
+
+**Diagnostics.** A `Diagnostic` is data: severity, kind (`invalid-token`, `unexpected-token`, `unexpected-eof`, `unterminated`), message,
+span, the text found, the full list of expected terminals (as in `UnexpectedTokenException`, e.g. `'('`, `'-'`, `Number`), and an optional
+`Suggestion` (insert or delete). Three `DiagnosticRenderer`s show it:
+
+- `TextDiagnosticRenderer`: `f.calc(1:6): Unexpected /: '/'. Expected: '(', '-', Number`, with the list shortened after 10 names (0 means all).
+- `JsonDiagnosticRenderer`: one JSON document with 1-based `line`/`column`/`endLine`/`endColumn`, absolute `offset`/`endOffset`, an LSP-style
+  0-based `range`, `found`, the whole `expected` list and the `suggestion`, so an editor or language server can use it directly.
+- `RichDiagnosticRenderer`: the source line with underlines, as the Rust compiler does it:
+
+```
+error: expected `)` or `;`, found `print`
+ --> src/main.lets:1:21
+  |
+1 | let f = Foo { x: y }
+  |                     ^ help: add `;` here
+2 |
+3 | print(f);
+  | ----- unexpected token
+```
+
+When one terminal would repair the error, the main mark is where it belongs (the end of the previous token) and the unexpected token is
+a secondary mark; a token to delete is shown as `= help: remove `x``. Tabs show as four spaces, no colours are used, and lines far apart
+are separated by `...`. Whether a missing terminal is suggested *with its text* is a convention: punctuation and all-lower-case words are
+taken to be fixed text (`;`, `end`), names such as `Number` are not (the error is still repaired, but with no suggestion).
+
+On the command line, `goldie parse` reports every error (one line each on stderr, then `N Error(s)`), and has `--rich-diagnostics`,
+`--json-diagnostics` (the JSON goes to stdout and nothing else does), `--max-expected <n>` and `--max-errors <n>`.
+
 ## Error messages, LALR reports, and more code generation
 
 **"Expected" lists in syntax errors.** `UnexpectedTokenException` now also carries `expected()`: descriptions of every

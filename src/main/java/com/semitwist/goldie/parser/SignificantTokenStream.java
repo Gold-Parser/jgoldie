@@ -24,6 +24,17 @@ final class SignificantTokenStream {
         this.filename = filename;
     }
 
+    /**
+     * An independent cursor at the same place, for looking ahead without moving this one. The current token
+     * is the first one it returns.
+     */
+    SignificantTokenStream fork() {
+        peek();
+        SignificantTokenStream copy = new SignificantTokenStream(tokens, filename);
+        copy.index = index;
+        return copy;
+    }
+
     /** The next significant token, without consuming it. */
     Token peek() {
         if (pending == null) {
