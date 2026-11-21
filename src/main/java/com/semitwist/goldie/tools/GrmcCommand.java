@@ -2,7 +2,11 @@ package com.semitwist.goldie.tools;
 
 import com.semitwist.goldie.GoldieInfo;
 import com.semitwist.goldie.cgt.CgtWriter;
+import com.semitwist.goldie.diagnostic.Diagnostic;
+import com.semitwist.goldie.diagnostic.JsonDiagnosticRenderer;
+import com.semitwist.goldie.diagnostic.RichDiagnosticRenderer;
 import com.semitwist.goldie.exception.GoldieException;
+import com.semitwist.goldie.io.SourceReader;
 import com.semitwist.goldie.grmc.CompilationResult;
 import com.semitwist.goldie.grmc.CompilerOptions;
 import com.semitwist.goldie.grmc.GrammarCompileException;
@@ -35,6 +39,14 @@ public final class GrmcCommand implements Command {
               --report              Write a report of the LALR states, their items and actions, and an explanation
                                     of every conflict with a shortest input that causes it, to '<output>.report.txt'
               --dot                 Output lexer's NFA and DFA to Graphviz DOT format
+
+            Problems in the grammar (syntax errors, of which all are reported rather than the first only,
+            then undefined or unused symbols, conflicts and so on) are shown like a compiler does, with
+            the line of the grammar and underlines; syntax errors list what would have been accepted.
+              --text-diagnostics    One plain line per problem: file(line:column): message
+              --json-diagnostics    Print all problems as one JSON document on stdout (for editors and
+                                    language servers); nothing else is printed on stdout in this mode
+              --max-expected <n>    Name at most n expected tokens in a message; 0 names all (default: 10)
             """;
 
     @Override public String name() { return "grmc"; }
@@ -49,7 +61,9 @@ public final class GrmcCommand implements Command {
         Options options;
         try {
             options = new Options().flag("help", null).value("out", "-o").flag("verbose", "-v")
-                    .flag("gold", null).flag("minimize", null).flag("report", null).flag("dot", null).parse(args);
+                    .flag("gold", null).flag("minimize", null).flag("report", null).flag("dot", null)
+                    .flag("text-diagnostics", null).flag("json-diagnostics", null).value("max-expected", null)
+                    .parse(args);
         } catch (Options.UsageException e) {
             return usageError(err, e.getMessage());
         }
@@ -60,6 +74,26 @@ public final class GrmcCommand implements Command {
         if (options.positionals().size() != 1) {
             return usageError(err, options.positionals().isEmpty()
                     ? "Must specify a grammar file." : "Must specify only one grammar file.");
+        }
+
+        if (options.isSet("text-diagnostics") && options.isSet("json-diagnostics")) {
+            return usageError(err, "Choose one of --text-diagnostics and --json-diagnostics.");
+        }
+        int maxExpected;
+        try {
+            maxExpected = Integer.parseInt(options.get("max-expected", "10"));
+        } catch (NumberFormatException e) {
+            return usageError(err, "--max-expected needs a whole number.");
+        }
+        if (maxExpected < 0) {
+            return usageError(err, "--max-expected must not be negative.");
+        }
+        Mode mode = options.isSet("json-diagnostics") ? Mode.JSON
+                : options.isSet("text-diagnostics") ? Mode.TEXT : Mode.RICH;
+        // In JSON mode stdout carries only the JSON.
+        PrintStream stdout = out;
+        if (mode == Mode.JSON) {
+            out = new PrintStream(java.io.OutputStream.nullOutputStream());
         }
 
         Path grammar = Path.of(options.positionals().get(0));
@@ -73,11 +107,20 @@ public final class GrmcCommand implements Command {
                 .withReport(options.isSet("report"))
                 .withDebugInfo(dot)
                 .withProgress(verbose ? out::println : null);
+        String text = null;
         try {
             long start = System.nanoTime();
-            CompilationResult result = new GrammarCompiler(compilerOptions).compileFile(grammar);
-            if (result.diagnostics().all().size() > 0) {
-                out.println(result.diagnostics().summary());
+            text = SourceReader.readFile(grammar);
+            CompilationResult result = new GrammarCompiler(compilerOptions).compile(text, grammar.toString());
+            if (mode == Mode.JSON) {
+                stdout.print(new JsonDiagnosticRenderer().render(result.diagnostics().reports()));
+            } else if (result.diagnostics().all().size() > 0) {
+                if (mode == Mode.TEXT) {
+                    out.println(result.diagnostics().summary());
+                } else {
+                    out.print(rich(text, maxExpected).render(result.diagnostics().reports()));
+                    out.println(counts(result.diagnostics().reports()));
+                }
                 if (!options.isSet("report") && hasConflicts(result)) {
                     out.println("Run again with --report for an explanation of the conflicts.");
                 }
@@ -106,12 +149,30 @@ public final class GrmcCommand implements Command {
             }
             return 0;
         } catch (GrammarCompileException e) {
-            err.println(e.getMessage());
+            switch (mode) {
+                case JSON -> stdout.print(new JsonDiagnosticRenderer().render(e.reports()));
+                case RICH -> {
+                    err.print(rich(text, maxExpected).render(e.reports()));
+                    err.println(counts(e.reports()));
+                }
+                case TEXT -> err.println(e.getMessage());
+            }
             return 1;
         } catch (GoldieException | IOException e) {
             err.println(e.getMessage());
             return 1;
         }
+    }
+
+    private enum Mode { RICH, TEXT, JSON }
+
+    private static RichDiagnosticRenderer rich(String source, int maxExpected) {
+        return new RichDiagnosticRenderer(source, maxExpected).withoutSummary();
+    }
+
+    private static String counts(List<Diagnostic> diagnostics) {
+        long errors = diagnostics.stream().filter(Diagnostic::isError).count();
+        return "%d Error(s), %d Warning(s)".formatted(errors, diagnostics.size() - errors);
     }
 
     private static boolean hasConflicts(CompilationResult result) {

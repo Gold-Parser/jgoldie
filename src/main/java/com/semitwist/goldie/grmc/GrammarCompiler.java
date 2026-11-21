@@ -2,7 +2,8 @@ package com.semitwist.goldie.grmc;
 
 import com.semitwist.goldie.GoldEngine;
 import com.semitwist.goldie.ParseResult;
-import com.semitwist.goldie.exception.ParseException;
+import com.semitwist.goldie.ParseReport;
+import com.semitwist.goldie.diagnostic.TextDiagnosticRenderer;
 import com.semitwist.goldie.grmc.ast.CharSetResolver;
 import com.semitwist.goldie.grmc.ast.GrammarAstBuilder;
 import com.semitwist.goldie.grmc.ast.GrammarModel;
@@ -102,12 +103,15 @@ public final class GrammarCompiler {
         return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), generated.table().size(), report, debug);
     }
 
+    /** Parses the grammar text; all syntax errors in it are collected, not only the first. */
     private static ParseResult parse(String grammarText, String filename) {
-        try {
-            return GrmSyntax.engine().parse(grammarText, filename);
-        } catch (ParseException e) {
-            throw new GrammarCompileException(e.getMessage(), java.util.List.of());
+        ParseReport report = GrmSyntax.engine().check(grammarText, filename);
+        if (!report.succeeded()) {
+            var renderer = new TextDiagnosticRenderer();
+            String message = renderer.render(report.diagnostics()) + report.errorCount() + " Error(s)";
+            throw new GrammarCompileException(message, report.diagnostics(), true);
         }
+        return new ParseResult(report.lexResult(), report.tree());
     }
 
     private static GrammarCompileException failure(Diagnostics diagnostics) {

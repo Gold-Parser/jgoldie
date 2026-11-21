@@ -45,7 +45,9 @@ public record Diagnostic(
         /** The input ended where the parser needed more. */
         UNEXPECTED_EOF("unexpected-eof"),
         /** The input ended inside something unfinished, such as a block comment. */
-        UNTERMINATED("unterminated");
+        UNTERMINATED("unterminated"),
+        /** A problem the grammar compiler found in a grammar that is syntactically correct. */
+        GRAMMAR("grammar");
 
         private final String code;
 

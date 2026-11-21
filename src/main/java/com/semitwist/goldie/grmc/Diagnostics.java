@@ -32,6 +32,11 @@ public final class Diagnostics {
         return List.copyOf(all);
     }
 
+    /** All problems as structured diagnostics, in the order they were found. */
+    public List<com.semitwist.goldie.diagnostic.Diagnostic> reports() {
+        return all.stream().map(Diagnostic::toReport).toList();
+    }
+
     public int errorCount() {
         return errorCount;
     }

@@ -348,6 +348,19 @@ taken to be fixed text (`;`, `end`), names such as `Number` are not (the error i
 On the command line, `goldie parse` reports every error (one line each on stderr, then `N Error(s)`), and has `--rich-diagnostics`,
 `--json-diagnostics` (the JSON goes to stdout and nothing else does), `--max-expected <n>` and `--max-errors <n>`.
 
+### grmc
+
+`grmc` reports problems in a grammar the same way: every syntax error in the `.grm` is listed (not only the first), each with
+the grammar line, underlines and the tokens that would have been accepted. Later checks (undefined or unused symbols,
+conflicts) use the same format; messages that span the whole grammar, such as conflicts, are shown without an excerpt.
+Errors go to stderr and warnings to stdout.
+
+    grmc my.grm                      # rich output (default)
+    grmc my.grm --text-diagnostics   # file(line:col): message, one per line
+    grmc my.grm --json-diagnostics   # one JSON document on stdout, nothing else
+    grmc my.grm --max-expected 0     # name every expected token
+
+
 ## Error messages, LALR reports, and more code generation
 
 **"Expected" lists in syntax errors.** `UnexpectedTokenException` now also carries `expected()`: descriptions of every

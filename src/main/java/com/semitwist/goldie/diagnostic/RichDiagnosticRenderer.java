@@ -34,6 +34,7 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
 
     private final List<String> lines;
     private final int expectedLimit;
+    private final boolean showSummary;
 
     /** @param source the text the diagnostics' positions refer to */
     public RichDiagnosticRenderer(String source) {
@@ -42,12 +43,25 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
 
     /** @param expectedLimit the most expected tokens to name; 0 or less names all of them */
     public RichDiagnosticRenderer(String source, int expectedLimit) {
-        this.lines = splitLines(source);
+        this(splitLines(source), expectedLimit, true);
+    }
+
+    private RichDiagnosticRenderer(List<String> lines, int expectedLimit, boolean showSummary) {
+        this.lines = lines;
         this.expectedLimit = expectedLimit;
+        this.showSummary = showSummary;
+    }
+
+    /** A renderer that leaves out the closing {@code error: aborting due to N previous errors} line of a report. */
+    public RichDiagnosticRenderer withoutSummary() {
+        return new RichDiagnosticRenderer(lines, expectedLimit, false);
     }
 
     @Override
     public String render(Diagnostic d) {
+        if (d.kind() == Diagnostic.Kind.GRAMMAR && d.span().line() != d.span().endLine()) {
+            return renderWithoutExcerpt(d);
+        }
         List<Label> labels = labelsOf(d);
         int maxLine = labels.stream().mapToInt(l -> l.span().line()).max().orElse(1);
         int width = Integer.toString(Math.max(maxLine, 1)).length();
@@ -100,9 +114,28 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
             sb.append(render(diagnostic)).append('\n');
         }
         long errors = diagnostics.stream().filter(Diagnostic::isError).count();
-        if (errors > 0) {
+        if (errors > 0 && showSummary) {
             sb.append("error: aborting due to ").append(errors == 1 ? "1 previous error" : errors + " previous errors")
                     .append('\n');
+        }
+        return sb.toString();
+    }
+
+    /**
+     * A problem that belongs to a whole grammar (such as a conflict) has no place to underline. The first line of the
+     * message is the headline and the rest is shown as notes.
+     */
+    private String renderWithoutExcerpt(Diagnostic d) {
+        String[] parts = d.message().split("\\R");
+        StringBuilder sb = new StringBuilder();
+        sb.append(d.severity().label()).append(": ").append(parts[0].stripTrailing()).append('\n');
+        sb.append(" --> ").append(d.file()).append('\n');
+        if (parts.length > 1) {
+            sb.append("  |\n");
+            for (int i = 1; i < parts.length; i++) {
+                String line = parts[i].stripTrailing();
+                sb.append("  = ").append(i == 1 ? "note: " : "      ").append(line.stripLeading()).append('\n');
+            }
         }
         return sb.toString();
     }
@@ -115,6 +148,7 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
             case UNEXPECTED_EOF -> "unexpected end of input";
             case UNTERMINATED -> "unterminated";
             case UNEXPECTED_TOKEN -> "unexpected token";
+            case GRAMMAR -> "";
         };
         Diagnostic.Suggestion s = d.suggestion();
         boolean insertAway = s != null && s.action() == Diagnostic.Suggestion.Action.INSERT
@@ -161,7 +195,11 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
         }
         Label last = onLine.get(onLine.size() - 1);
         String row = new String(marks);
-        sb.append(pad).append(" | ").append(row).append(' ').append(last.message()).append('\n');
+        sb.append(pad).append(" | ").append(row);
+        if (!last.message().isEmpty()) {
+            sb.append(' ').append(last.message());
+        }
+        sb.append('\n');
 
         List<Integer> pending = new ArrayList<>();
         for (int i = 0; i < onLine.size() - 1; i++) {

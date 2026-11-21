@@ -181,4 +181,98 @@ class GrmcCommandTest {
         assertEquals(1, run("grmc", "no-such-file.grm").code());
         assertEquals(1, run("grmc", "lang/calc.grm", "-o").code());
     }
+
+    private static final String BAD_GRAMMAR = """
+            "Name" = "x"
+            "Start Symbol" = <A>
+            <A> ::= <B> | foo
+            <A> ::= Id Id
+            Id = {Letter}+ =
+            Num = {Digit}+ ;
+            """;
+
+    @Test
+    void severalSyntaxErrorsAreShownLikeACompilerWould() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path g = dir.resolve("bad.grm");
+            Files.writeString(g, BAD_GRAMMAR);
+            Outcome o = run("grmc", g.toString(), "-o", dir.resolve("b.cgt").toString());
+            assertEquals(1, o.code());
+            assertTrue(o.err().contains("error: expected"), o.err());
+            assertTrue(o.err().contains("Id = {Letter}+ ="), o.err());
+            assertTrue(o.err().contains("^"), o.err());
+            assertTrue(o.err().contains("expected `(`"), o.err());
+            assertTrue(o.err().contains("2 Error(s)"), o.err());
+            
+            assertFalse(Files.exists(dir.resolve("b.cgt")));
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void textDiagnosticsKeepTheOneLineFormat() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path g = dir.resolve("bad.grm");
+            Files.writeString(g, BAD_GRAMMAR);
+            Outcome o = run("grmc", g.toString(), "--text-diagnostics");
+            assertEquals(1, o.code());
+            assertTrue(o.err().contains("bad.grm(5:16): Unexpected"), o.err());
+            assertFalse(o.err().contains("^"), o.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void jsonDiagnosticsGoToStdoutAndNothingElseDoes() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path g = dir.resolve("bad.grm");
+            Files.writeString(g, BAD_GRAMMAR);
+            Outcome o = run("grmc", g.toString(), "--json-diagnostics", "-v");
+            assertEquals(1, o.code());
+            assertTrue(o.out().trim().startsWith("{"), o.out());
+            assertTrue(o.out().contains("\"expected\""), o.out());
+            assertTrue(o.out().contains("\"line\":5"), o.out());
+            assertTrue(o.out().trim().endsWith("}"), o.out());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void jsonDiagnosticsAlsoReportWarningsOnSuccess() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Outcome o = run("grmc", "lang/test-conflicts.grm", "--json-diagnostics", "-o", dir.resolve("c.cgt").toString());
+            assertEquals(0, o.code(), o.err());
+            assertTrue(o.out().trim().startsWith("{"), o.out());
+            assertTrue(o.out().contains("\"warningCount\""), o.out());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void conflictWarningsAreRenderedWithoutAnExcerptAndCounted() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Outcome o = run("grmc", "lang/test-conflicts.grm", "-o", dir.resolve("c.cgt").toString());
+            assertEquals(0, o.code(), o.err());
+            assertTrue(o.out().contains("0 Error(s), 5 Warning(s)"), o.out());
+            assertTrue(o.out().contains("warning"), o.out());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void conflictingDiagnosticOptionsAreRejected() {
+        Outcome o = run("grmc", "lang/calc.grm", "--json-diagnostics", "--text-diagnostics");
+        assertTrue(o.code() != 0);
+        assertTrue(o.err().contains("Choose one"), o.err());
+    }
 }
