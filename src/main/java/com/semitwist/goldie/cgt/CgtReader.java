@@ -25,6 +25,35 @@ final class CgtReader {
         }
     }
 
+    /** What could be read from a file, and why reading stopped if it did not reach the end. */
+    record Partial(String header, List<CgtRecord> records, String error) {
+        boolean complete() {
+            return error == null;
+        }
+    }
+
+    /** Reads as much of the file as is valid; never throws for malformed content. */
+    static Partial readLenient(byte[] bytes) {
+        CgtReader reader = new CgtReader(bytes);
+        List<CgtRecord> records = new ArrayList<>();
+        String header = "";
+        try {
+            header = reader.readString();
+            if (!FILE_HEADER.equals(header)) {
+                return new Partial(header, records, "Unexpected filetype field: expected \"%s\" but found \"%s\""
+                        .formatted(FILE_HEADER, header));
+            }
+            while (reader.in.hasRemaining()) {
+                records.add(reader.readRecord());
+            }
+            return new Partial(header, records, null);
+        } catch (BufferUnderflowException e) {
+            return new Partial(header, records, "Unexpected end of file after record #" + records.size());
+        } catch (RuntimeException e) {
+            return new Partial(header, records, "Record #" + records.size() + ": " + e.getMessage());
+        }
+    }
+
     private List<CgtRecord> readFile() {
         String header = readString();
         if (!FILE_HEADER.equals(header)) {

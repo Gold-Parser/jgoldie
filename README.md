@@ -20,6 +20,7 @@ mvn verify                                   # compiles, runs the tests, builds 
 java -jar target/goldie-*.jar --help
 java -jar target/goldie-*.jar parse lang/valid_sample2.calc -p
 java -jar target/goldie-*.jar dumpcgt lang/calc.cgt
+java -jar target/goldie-*.jar inspect-cgt lang/calc.cgt          # every record as a tree
 echo "(1+2)*3" | java -jar target/goldie-*.jar calc
 java -jar target/goldie-*.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
 ```
@@ -90,7 +91,7 @@ Per-run state lives in small private objects (`DfaLexer.Run`, `ParserSession`).
 | `goldie.file` | `goldie.cgt` |
 | `goldie.lexer`, `goldie.parser` | `goldie.lexer`, `goldie.parser` |
 | `goldie.token` | `goldie.token` |
-| `tools/parse`, `tools/dumpcgt` | `ParseCommand`, `DumpCgtCommand` |
+| `tools/parse`, `tools/dumpcgt`, `tools/inspect-cgt` | `ParseCommand`, `DumpCgtCommand`, `InspectCgtCommand` (logic in `cgt/CgtInspector`) |
 | `samples/calculatorDynamic`, `sampleGenericParse` | `goldie.samples` |
 | `Token.matches / get / getRequired` | `ParseTreeQuery` (tokens no longer carry a `Language`) |
 | `lang.parseCodeX(...)` etc. | `GoldEngine.parse...` |
@@ -469,3 +470,15 @@ with spaces up to column `n` of the current line. `pgt2pebble` handles `%%` the 
   into a `Language`, and requires it to equal the original; all eleven shipped templates are expanded for four grammars and checked for unexpanded
   variables; and the Kessels C arrays are checked for declared size against actual entries.
 
+
+## inspect-cgt
+
+`goldie inspect-cgt file.cgt` shows every record of a GOLD CGT v1.0 file as a tree (names resolved, `--no-resolve`
+for bare indices, `--raw` for the raw field values, `--group` to group by record type, `--ascii` for plain characters).
+Section options (`-p -s -t -n -r -d -l -f -c -a`, `--summary`) choose what is shown, `--state N` narrows `--dfa`/`--lalr`
+to one state, `--check` runs an integrity check (counts, indices, dangling references, EOF/Error symbols).
+The file may be damaged: whatever could be read is shown and the exit code is 1. `--diff other.cgt` shows only
+the differences (`[+]`, `[-]`, `[~]`), matching records by name, or by index with `--diff-index`; for example
+`inspect-cgt gold.cgt --diff mine.cgt` shows how a grammar compiled with `grmc --gold` differs from the same one
+compiled by GOLD Parser Builder. `-n` means `--nonterminals` here (not `--no-filename`, which has no short form).
+Without `-o` the tree is printed; with `-o file` it is written as UTF-8.
