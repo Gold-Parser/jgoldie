@@ -40,7 +40,7 @@ class InspectCgtCommandTest {
     void showsEveryRecordAsATreeWithNamesResolved() {
         Outcome o = run(GOLD_CALC);
         assertEquals(0, o.code(), o.err());
-        assertTrue(o.out().startsWith(GOLD_CALC), o.out());
+        assertTrue(o.out().startsWith(Path.of(GOLD_CALC).toString()), o.out());
         assertTrue(o.out().contains("├─ Summary"), o.out());
         assertTrue(o.out().contains("Records read: 63"), o.out());
         assertTrue(o.out().contains("Start symbol: <Add Exp> (#10)"), o.out());
