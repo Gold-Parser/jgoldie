@@ -12,12 +12,11 @@ import java.util.Optional;
  * {@code ID-RULE-PREFIX}, {@code DELIMITER} and {@code RANGE-CHARS} were already here and are confirmed
  * correct; {@link #ID_USE_RULE_BODY}, {@link #TRUE_VALUE}, {@link #FALSE_VALUE} and {@link #UNSET_VALUE}
  * are recognised by the Builder but were missing from this list, so a template setting one of them used to
- * be rejected as an unknown tag. They are accepted and stored faithfully now (see {@link RenderSettings}),
- * but none of the four yet changes anything this project generates: wiring {@code ID-USE-RULE-BODY} into
- * how rule identifiers are built is a natural next step for {@code IdentifierGenerator}, and {@code TRUE-VALUE}
- * / {@code FALSE-VALUE} / {@code UNSET-VALUE} are not substituted into any variable here, matching the
- * reference implementation itself, which does not wire them into anything this project's model has either
- * (they matter for GOLD 5's lexical groups, which this project's {@code Language} does not represent).
+ * be rejected as an unknown tag. They are accepted and stored faithfully now (see {@link RenderSettings}).
+ * {@code ID-USE-RULE-BODY} controls {@link IdentifierGenerator}. The reference implementation itself never
+ * substitutes {@code TRUE-VALUE} / {@code FALSE-VALUE} / {@code UNSET-VALUE} (they serve GOLD 5's group
+ * table, which this project's {@code Language} does not represent); here they customise
+ * {@code %CaseSensitive%} and unset {@code ##PARAMETERS} values instead.
  */
 public enum SettingType {
     ID_CASE("ID-CASE"),

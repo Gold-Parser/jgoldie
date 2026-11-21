@@ -28,6 +28,29 @@ class IdentifierGeneratorTest {
     private static final String UPPER = "##ID-CASE UPPERCASE\n##ID-SEPARATOR '_'\n##ID-SYMBOL-PREFIX 'Symbol'\n##ID-RULE-PREFIX 'Rule'\n";
 
     @Test
+    void camelCaseLowersOnlyTheFirstWordIncludingThePrefix() {
+        String camel = "##ID-CASE CAMELCASE\n##ID-SEPARATOR ''\n##ID-SYMBOL-PREFIX 'Symbol'\n##ID-RULE-PREFIX 'Rule'\n";
+        Map<String, String> ids = idsByDescription("SYMBOLS", "SYMBOLS", Fixtures.simple(), camel);
+        assertEquals("symbolMinus", ids.get("'-'"));
+        assertEquals("symbolEof", ids.get("(EOF)"));
+        String noPrefix = "##ID-CASE CAMELCASE\n##ID-SEPARATOR ''\n##ID-SYMBOL-PREFIX ''\n";
+        assertEquals("minus", idsByDescription("SYMBOLS", "SYMBOLS", Fixtures.simple(), noPrefix).get("'-'"));
+        assertEquals("addExp", idsByDescription("SYMBOLS", "SYMBOLS", Fixtures.calc(), noPrefix).get("<Add Exp>"));
+    }
+
+    @Test
+    void ruleBodyTerminalsCanBeLeftOutOfRuleIdentifiers() {
+        String with = UPPER;
+        String without = UPPER + "##ID-USE-RULE-BODY False\n";
+        Map<String, String> a = idsByDescription("RULES", "RULES", Fixtures.calc(), with);
+        Map<String, String> b = idsByDescription("RULES", "RULES", Fixtures.calc(), without);
+        assertEquals("RULE_ADD_EXP_PLUS", a.get("<Add Exp> ::= <Add Exp> '+' <Mult Exp>"));
+        assertEquals("RULE_ADD_EXP", b.get("<Add Exp> ::= <Add Exp> '+' <Mult Exp>"));
+        assertEquals("RULE_ADD_EXP2", b.get("<Add Exp> ::= <Add Exp> '-' <Mult Exp>"), "clashes still get a number");
+        assertEquals("RULE_VALUE", b.get("<Value> ::= Number"));
+    }
+
+    @Test
     void symbolsFollowTheFormatDescriptionsExamples() {
         Map<String, String> ids = idsByDescription("SYMBOLS", "SYMBOLS", Fixtures.simple(), UPPER);
         assertEquals("SYMBOL_EOF", ids.get("(EOF)"));

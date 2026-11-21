@@ -108,19 +108,40 @@ final class BlockBindings {
 
     // ---- ##PARAMETERS ------------------------------------------------------------------------------
 
+    /**
+     * A yes/no value as text: {@code ##TRUE-VALUE} / {@code ##FALSE-VALUE} when the template set one, else
+     * {@code True} / {@code False}. (The real tool reads these settings but never uses them; they exist for
+     * its GOLD 5 group table. Here they apply to the one boolean variable this project has, {@code %CaseSensitive%}.)
+     */
+    private static String booleanText(RenderSettings settings, boolean value) {
+        String configured = value ? settings.trueValue() : settings.falseValue();
+        return !configured.isEmpty() ? configured : value ? "True" : "False";
+    }
+
+    /**
+     * A grammar property that the grammar never set shows {@code ##UNSET-VALUE} when the template set one. A
+     * property counts as unset when it is blank or has the {@code (Unknown)} placeholder that GOLD (and this
+     * project's compiler) store for a missing one; without that setting nothing changes.
+     */
+    private static String unsetOr(RenderSettings settings, String value) {
+        boolean unset = value == null || value.isEmpty() || value.equals("(Unknown)");
+        return unset && !settings.unsetValue().isEmpty() ? settings.unsetValue() : value;
+    }
+
     private static Map<String, Supplier<String>> parameters(BlockBinding.Context c) {
         Language l = c.language();
+        RenderSettings s = c.settings();
         Vars v = new Vars()
-                .put("about", l.about()).lazy("about.xml", () -> XmlText.encode(l.about()))
-                .lazy("about.java", () -> JavaEscape.apply(l.about()))
-                .put("author", l.author()).lazy("author.xml", () -> XmlText.encode(l.author()))
-                .lazy("author.java", () -> JavaEscape.apply(l.author()))
-                .put("casesensitive", l.caseSensitive() ? "True" : "False")
-                .put("name", l.name()).lazy("name.xml", () -> XmlText.encode(l.name()))
-                .lazy("name.java", () -> JavaEscape.apply(l.name()))
+                .put("about", unsetOr(s, l.about())).lazy("about.xml", () -> XmlText.encode(unsetOr(s, l.about())))
+                .lazy("about.java", () -> JavaEscape.apply(unsetOr(s, l.about())))
+                .put("author", unsetOr(s, l.author())).lazy("author.xml", () -> XmlText.encode(unsetOr(s, l.author())))
+                .lazy("author.java", () -> JavaEscape.apply(unsetOr(s, l.author())))
+                .put("casesensitive", booleanText(s, l.caseSensitive()))
+                .put("name", unsetOr(s, l.name())).lazy("name.xml", () -> XmlText.encode(unsetOr(s, l.name())))
+                .lazy("name.java", () -> JavaEscape.apply(unsetOr(s, l.name())))
                 .put("startsymbol", l.startSymbolIndex())
-                .put("version", l.version()).lazy("version.xml", () -> XmlText.encode(l.version()))
-                .lazy("version.java", () -> JavaEscape.apply(l.version()));
+                .put("version", unsetOr(s, l.version())).lazy("version.xml", () -> XmlText.encode(unsetOr(s, l.version())))
+                .lazy("version.java", () -> JavaEscape.apply(unsetOr(s, l.version())));
 
         Path file = c.outputFile();
         String fileName = file == null || file.getFileName() == null ? "" : file.getFileName().toString();

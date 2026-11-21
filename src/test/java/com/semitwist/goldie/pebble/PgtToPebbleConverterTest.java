@@ -148,8 +148,9 @@ class PgtToPebbleConverterTest {
 
     @Test
     void literalPercentSignsAndUnknownVariablesStayAsTheyAre() {
-        assertEquals("printf(\"%s %d%%\", %Nope%);\n%Index% 100%\n",
+        assertEquals("printf(\"%s %d%\", %Nope%);\n%Index% 100%\n",
                 convert("printf(\"%s %d%%\", %Nope%);\n%Index% 100%\n"));
+        assertEquals("100%\n", convert("100%%\n"));
         assertEquals("{% for rule in rules %}%Nope% {{ rule.index }}\n{% endfor %}",
                 convert("##RULES\n%Nope% %Index%\n##END-RULES\n"));
     }

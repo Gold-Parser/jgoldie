@@ -33,10 +33,11 @@ public final class PebbleCommand implements Command {
                                       Line endings of the generated file (default: platform)
               --charset <name>        Encoding of the generated file (default: UTF-8)
               --id-case <case>        Capitalisation of the identifiers in the model's 'id' variables:
-                                      ProperCase (default), Uppercase, Lowercase or None
+                                      ProperCase (default), Camelcase, Uppercase, Lowercase or None
               --id-separator <text>   Separator between the words of an identifier (default: _)
               --symbol-prefix <text>  Prefix of symbol identifiers (default: Symbol)
               --rule-prefix <text>    Prefix of rule identifiers (default: Rule)
+              --no-rule-body          Rule identifiers use only the rule's head, not its body terminals
               --lenient               Unknown variables produce nothing instead of an error
               --info                  Show the template's description instead of generating anything
             """;
@@ -54,7 +55,7 @@ public final class PebbleCommand implements Command {
         try {
             options = new Options().flag("help", null).value("out", "-o").value("eol", null).value("charset", null)
                     .value("id-case", null).value("id-separator", null).value("symbol-prefix", null)
-                    .value("rule-prefix", null).flag("lenient", null).flag("info", null).parse(args);
+                    .value("rule-prefix", null).flag("no-rule-body", null).flag("lenient", null).flag("info", null).parse(args);
         } catch (Options.UsageException e) {
             return ToolSupport.usageError(err, e.getMessage());
         }
@@ -96,7 +97,8 @@ public final class PebbleCommand implements Command {
                 options.isSet("id-case") ? IdCase.parse(options.get("id-case", "")) : defaults.idCase(),
                 options.get("id-separator", defaults.separator()),
                 options.get("symbol-prefix", defaults.symbolPrefix()),
-                options.get("rule-prefix", defaults.rulePrefix()));
+                options.get("rule-prefix", defaults.rulePrefix()),
+                !options.isSet("no-rule-body"));
         return PebbleOptions.defaults()
                 .withLineSeparator(ToolSupport.lineSeparator(options))
                 .withCharset(ToolSupport.charset(options))

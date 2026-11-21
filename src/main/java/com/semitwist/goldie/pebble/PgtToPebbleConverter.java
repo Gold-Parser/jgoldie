@@ -72,7 +72,8 @@ public final class PgtToPebbleConverter {
             Emitter head = new Emitter();
             identifierVariables.forEach((settings, variable) -> head.tag("{% set " + variable + " = identifiers("
                     + quote(idCaseName(settings.idCase())) + ", " + quote(settings.separator()) + ", "
-                    + quote(settings.symbolPrefix()) + ", " + quote(settings.rulePrefix()) + ") %}"));
+                    + quote(settings.symbolPrefix()) + ", " + quote(settings.rulePrefix())
+                    + (settings.useRuleBody() ? "" : ", false") + ") %}"));
             head.literalAfter(out.toString());
             text.append(head);
             return new PebbleConversion(text.toString(), template.warnings());
@@ -99,6 +100,7 @@ public final class PgtToPebbleConverter {
         private static String idCaseName(IdCase idCase) {
             return switch (idCase) {
                 case PROPER -> "ProperCase";
+                case CAMEL -> "Camelcase";
                 case UPPER -> "Uppercase";
                 case LOWER -> "Lowercase";
                 case NONE -> "None";
@@ -147,6 +149,11 @@ public final class PgtToPebbleConverter {
                 if (c != '%') {
                     literal.append(c);
                     i++;
+                    continue;
+                }
+                if (i + 1 < text.length() && text.charAt(i + 1) == '%') {
+                    literal.append('%'); // "%%" is a literal percent sign, as in the expander
+                    i += 2;
                     continue;
                 }
                 int end = i + 1;

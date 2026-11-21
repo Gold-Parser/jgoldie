@@ -121,6 +121,16 @@ class CodeGeneratorTest {
     }
 
     @Test
+    void trueFalseAndUnsetValuesCustomiseParameterText() {
+        String block = "##PARAMETERS\n%CaseSensitive%|%Author%\n##END-PARAMETERS\n";
+        assertEquals("False|GOLD Parser Builder and Nick Sabalausky\n", expand(block));
+        assertEquals("No|GOLD Parser Builder and Nick Sabalausky\n", expand("##FALSE-VALUE No\n" + block));
+        Language language = Fixtures.compile("\"Case Sensitive\" = true", "\"Start Symbol\" = <S>", "<S> ::= 'x'");
+        assertEquals("Yes|n/a\n", Fixtures.expand("##TRUE-VALUE Yes\n##UNSET-VALUE n/a\n" + block, language));
+        assertEquals("True|(Unknown)\n", Fixtures.expand(block, language), "unchanged without ##UNSET-VALUE");
+    }
+
+    @Test
     void xmlVariablesEncodeSpecialCharacters() {
         Language language = Fixtures.compile("\"About\" = 'Fish & <chips> \"x\"'", "\"Name\" = 'A&B'",
                 "\"Start Symbol\" = <S>", "<S> ::= '<'");
@@ -237,7 +247,7 @@ class CodeGeneratorTest {
                 ##END-RULES
                 100% done
                 """);
-        assertTrue(out.startsWith("printf(\"%s at line %d, %02X%%\", x);\n%Nope% and %Index% outside any block\n"), out);
+        assertTrue(out.startsWith("printf(\"%s at line %d, %02X%\", x);\n%Nope% and %Index% outside any block\n"), out);
         assertTrue(out.contains("a%Nope%b 0\n"), out);
         assertTrue(out.endsWith("100% done\n"), out);
     }
@@ -246,7 +256,23 @@ class CodeGeneratorTest {
     void aNonVariableMatchDoesNotSwallowTheNextVariable() {
         String out = expand("##RULES\n%d%Index%\n##END-RULES\n");
         assertTrue(out.startsWith("%d0\n"), out);
-        assertTrue(expand("##RULES\n50%%Index%\n##END-RULES\n").startsWith("50%0\n"));
+        assertTrue(expand("##RULES\n50% %Index%\n##END-RULES\n").startsWith("50% 0\n"));
+    }
+
+    @Test
+    void twoPercentSignsAreOneLiteralPercentSign() {
+        assertEquals("100% sure %Index%\n", expand("100%% sure %%Index%%\n"));
+        assertEquals("%\n", expand("%%\n"));
+        assertTrue(expand("##RULES\n%Index%%%Index%\n##END-RULES\n").startsWith("0%Index%\n"));
+    }
+
+    @Test
+    void columnDirectivePadsToTheGivenColumn() {
+        assertEquals("ab   |\n", expand("ab%COL:5%|\n"));
+        assertEquals("abcdef|\n", expand("abcdef%col:3%|\n"), "already past the column: nothing is added");
+        assertEquals("x\n  y\n", expand("x\n%COL:2%y\n"), "columns restart after a line break");
+        assertTrue(expand("##RULES\n%Index%%COL:4%|\n##END-RULES\n").startsWith("0   |\n"));
+        assertEquals("%COL:%|%COL:x%\n", expand("%COL:%|%COL:x%\n"), "malformed directives stay literal");
     }
 
     @Test

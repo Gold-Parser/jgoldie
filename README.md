@@ -363,14 +363,16 @@ project's earlier, unsourced guesses, five files were corrected to match it:
 - **`IdCase.java`** (a direct, minimal dependency of `RenderSettings.java` and `TemplateParser.java`, both listed): `GetTypeCase`
   never errors on a bad `##ID-CASE` value, it silently falls back to `AsIs`; `parse` now matches that instead of throwing, and
   also accepts `PascalCase` as the confirmed synonym for `Propercase` that `GetTypeCase` itself recognises. `Camelcase` is
-  accepted too (so it doesn't throw either) but isn't yet true camelCase — that needs `IdentifierGenerator` to know a word's
-  position, which is outside this file.
+  real camelCase now (`IdCase.CAMEL`): the first word of the identifier, the prefix if there is one, is lower case and the
+  rest are capitalised; `IdCase.apply(word, firstWord)` carries the position.
 - **`SettingType.java`** / **`RenderSettings.java`**: `IsGlobalName` recognises four settings this project didn't — `ID-USE-RULE-BODY`,
   `TRUE-VALUE`, `FALSE-VALUE`, `UNSET-VALUE` — so a template using them used to be rejected as having an unknown tag. They're
   recognised and stored faithfully now, with the Builder's own default (`ID-USE-RULE-BODY` is true unless the value is
-  case-insensitively exactly `"False"`). None of the four changes generated output yet: wiring `ID-USE-RULE-BODY` into how rule
-  identifiers are built is `IdentifierGenerator`'s job, and the other three aren't substituted into anything in the reference
-  implementation either, since they matter for GOLD 5's lexical groups, which this project's `Language` model doesn't represent.
+  case-insensitively exactly `"False"`). `ID-USE-RULE-BODY False` now makes rule identifiers use only the rule's head
+  (`IdentifierSettings.useRuleBody`; also `--no-rule-body` and a 5th argument of the Pebble `identifiers()` function).
+  The reference never substitutes `TRUE-VALUE`/`FALSE-VALUE`/`UNSET-VALUE` (they serve GOLD 5's group table), so this
+  project's use of them is its own: `##TRUE-VALUE`/`##FALSE-VALUE` replace `True`/`False` in `%CaseSensitive%`, and
+  `##UNSET-VALUE` replaces a blank or `(Unknown)` Name/Version/Author/About in `##PARAMETERS`.
 - **`TemplateParser.java`**: two confirmed fixes. `CleanValue` trims the text between a value's quotes, not just removes the
   quotes, so `##DELIMITER ' '` is an *empty* delimiter, not a one-space one — matched exactly, including the part that looks
   like a quirk. And `PROPERTIES`/`PRODUCTIONS`/`PRODUCTION-TABLE`/`PRODUCTION-SYMBOLS` are accepted as the Builder's own
@@ -382,11 +384,10 @@ project's earlier, unsourced guesses, five files were corrected to match it:
 One thing deliberately **not** changed to match the reference: GOLD's own tag line must start with `##` at the very first column,
 no leading whitespace at all, while this project tolerates an indented tag (and has a test for it). No bundled template needs
 the leniency, but being more forgiving than GOLD here never produces different output for a real template, so it was kept.
-`%Variable%` expansion (`VariableExpander.java`, not in this round's scope) also turned out to work differently in the
-reference — an unterminated or unrecognised `%...%` is still consumed and replaced (usually with nothing) rather than left as
-literal text, `%%` collapses to a literal `%`, and there's a documented `%COL:n%` column-padding directive this project has no
-equivalent for — these are worth a closer look in a follow-up, since they'd change how existing templates with raw `%` signs
-(printf-style format strings, say) are handled.
+`%Variable%` expansion (`VariableExpander.java`) works differently in the reference: an unterminated or unrecognised
+`%...%` is consumed and replaced (usually with nothing). That one difference is kept on purpose, because it keeps printf-style
+format strings intact. The other two are now matched: `%%` is a literal `%` (so `100%%` becomes `100%`), and `%COL:n%` pads
+with spaces up to column `n` of the current line. `pgt2pebble` handles `%%` the same way but leaves `%COL:n%` as literal text.
 
 ## What is not ported
 

@@ -72,7 +72,7 @@ final class GoldieExtension extends AbstractExtension {
     private final class IdentifiersFunction implements io.pebbletemplates.pebble.extension.Function {
         @Override
         public List<String> getArgumentNames() {
-            return List.of("idCase", "separator", "symbolPrefix", "rulePrefix");
+            return List.of("idCase", "separator", "symbolPrefix", "rulePrefix", "useRuleBody");
         }
 
         @Override
@@ -81,7 +81,8 @@ final class GoldieExtension extends AbstractExtension {
                     IdCase.parse(text(args.get("idCase"), "idCase")),
                     text(args.get("separator"), "separator"),
                     text(args.get("symbolPrefix"), "symbolPrefix"),
-                    text(args.get("rulePrefix"), "rulePrefix"));
+                    text(args.get("rulePrefix"), "rulePrefix"),
+                    args.get("useRuleBody") == null || !"false".equalsIgnoreCase(args.get("useRuleBody").toString()));
             return identifierCache.computeIfAbsent(settings, this::build);
         }
 

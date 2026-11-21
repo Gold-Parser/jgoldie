@@ -21,7 +21,8 @@ import java.util.Set;
  *       separate words, and a run of other characters becomes one word of their names ({@code '-'} gives
  *       {@code Minus}, {@code '--'} gives {@code Minusminus}).
  *   <li>A rule's words are those of its head followed by those of each <em>terminal</em> in its body, so
- *       {@code <Exp> ::= Id '+' <Exp>} is {@code Rule_Exp_Id_Plus}.
+ *       {@code <Exp> ::= Id '+' <Exp>} is {@code Rule_Exp_Id_Plus}; with {@code ##ID-USE-RULE-BODY False}
+ *       ({@link IdentifierSettings#useRuleBody()}) only the head counts, giving {@code Rule_Exp}, {@code Rule_Exp2}...
  *   <li>Identifiers must be unique among those sharing a prefix; a clash gets a number appended
  *       ({@code Rule_Stms} then {@code Rule_Stms2}). Symbols are named before rules.
  * </ul>
@@ -41,7 +42,7 @@ public final class IdentifierGenerator {
         }
         List<String> ruleIds = new ArrayList<>(language.rules().size());
         for (Rule rule : language.rules()) {
-            ruleIds.add(unique(build(settings, settings.rulePrefix(), wordsOf(language, rule)),
+            ruleIds.add(unique(build(settings, settings.rulePrefix(), wordsOf(language, rule, settings.useRuleBody())),
                     usedByPrefix.computeIfAbsent(settings.rulePrefix().toLowerCase(Locale.ROOT), k -> new HashSet<>())));
         }
         return new Identifiers(symbolIds, ruleIds);
@@ -51,8 +52,11 @@ public final class IdentifierGenerator {
         return words(plainName(symbol));
     }
 
-    private static List<String> wordsOf(Language language, Rule rule) {
+    private static List<String> wordsOf(Language language, Rule rule, boolean useBody) {
         List<String> words = new ArrayList<>(wordsOf(language.symbol(rule.symbolIndex())));
+        if (!useBody) {
+            return words;
+        }
         for (int index : rule.subSymbolIndices()) {
             Symbol symbol = language.symbol(index);
             if (symbol.type() != SymbolType.NON_TERMINAL) {
@@ -106,9 +110,11 @@ public final class IdentifierGenerator {
     private static String build(IdentifierSettings settings, String prefix, List<String> words) {
         List<String> parts = new ArrayList<>();
         if (!prefix.isEmpty()) {
-            parts.add(settings.idCase().apply(prefix));
+            parts.add(settings.idCase().apply(prefix, true));
         }
-        words.forEach(w -> parts.add(settings.idCase().apply(w)));
+        for (String word : words) {
+            parts.add(settings.idCase().apply(word, parts.isEmpty()));
+        }
         String id = String.join(settings.separator(), parts);
         if (id.isEmpty() || !(Character.isLetter(id.charAt(0)) || id.charAt(0) == '_')) {
             id = "_" + id; // identifiers must not start with a digit

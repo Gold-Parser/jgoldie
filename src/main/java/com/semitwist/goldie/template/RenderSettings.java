@@ -7,9 +7,11 @@ package com.semitwist.goldie.template;
  * {@code unsetValue}) correspond to settings GOLD Parser Builder itself recognises (confirmed from the
  * project's decompiled reference, {@code ProgramTemplate.cs}) that this project did not previously accept at
  * all; they are now parsed and carried faithfully, with the same defaults the reference implementation uses
- * (an unset {@code ID-USE-RULE-BODY} means {@code true}; the other three default to the empty string), even
- * though nothing here yet reads {@code trueValue}, {@code falseValue} or {@code unsetValue} back out — see
- * {@link SettingType} for why.
+ * (an unset {@code ID-USE-RULE-BODY} means {@code true}; the other three default to the empty string).
+ * {@code useRuleBodyForIds} reaches {@link IdentifierGenerator} through {@link #identifierSettings()};
+ * {@code trueValue}/{@code falseValue} replace {@code True}/{@code False} in {@code %CaseSensitive%}, and
+ * {@code unsetValue} replaces a blank grammar property in {@code ##PARAMETERS} (the reference implementation
+ * itself never substitutes them — see {@link SettingType}).
  */
 public record RenderSettings(
         IdCase idCase, String idSeparator, String symbolPrefix, String rulePrefix, String delimiter,
@@ -59,6 +61,6 @@ public record RenderSettings(
 
     /** The part of the settings that determines the generated identifiers. */
     public IdentifierSettings identifierSettings() {
-        return new IdentifierSettings(idCase, idSeparator, symbolPrefix, rulePrefix);
+        return new IdentifierSettings(idCase, idSeparator, symbolPrefix, rulePrefix, useRuleBodyForIds);
     }
 }

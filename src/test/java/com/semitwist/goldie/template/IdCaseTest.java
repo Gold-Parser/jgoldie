@@ -31,11 +31,10 @@ class IdCaseTest {
 
     @Test
     void anythingUnrecognisedSilentlyBecomesNoneNeverAnError() {
-        // GetTypeCase has no error path at all: any value it doesn't recognise, including "Camelcase" (not
-        // yet distinguished from AsIs here — see the class documentation), falls back to AsIs.
+        // GetTypeCase has no error path at all: any value it doesn't recognise, falls back to AsIs.
         assertEquals(IdCase.NONE, IdCase.parse(""));
         assertEquals(IdCase.NONE, IdCase.parse("Shouting"));
-        assertEquals(IdCase.NONE, IdCase.parse("Camelcase"));
+        assertEquals(IdCase.CAMEL, IdCase.parse("Camelcase"));
         assertEquals(IdCase.NONE, IdCase.parse("   "));
     }
 
@@ -43,6 +42,14 @@ class IdCaseTest {
     void properLowersEveryLetterOfAWordButTheFirst() {
         assertEquals("Add", IdCase.PROPER.apply("add"));
         assertEquals("Add", IdCase.PROPER.apply("ADD"));
+    }
+
+    @Test
+    void camelLowersTheFirstWordOnly() {
+        assertEquals("add", IdCase.CAMEL.apply("ADD", true));
+        assertEquals("Exp", IdCase.CAMEL.apply("eXP", false));
+        assertEquals("Exp", IdCase.CAMEL.apply("eXP"));
+        assertEquals("Add", IdCase.PROPER.apply("AdD", true), "other cases ignore the position");
     }
 
     @Test

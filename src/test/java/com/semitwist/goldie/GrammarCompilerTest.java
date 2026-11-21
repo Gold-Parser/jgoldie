@@ -514,9 +514,7 @@ class GrammarCompilerTest {
     }
 
     private static Language compileBundled(String name, boolean gold) {
-        // dlex.cgt was built case-insensitively although dlex.grm asks for case sensitivity.
-        String text = SourceReader.readFile(TestLanguages.lang(name + ".grm"))
-                .replace("\"Case Sensitive\" = true", "\"Case Sensitive\" = false");
+        String text = SourceReader.readFile(TestLanguages.lang(name + ".grm"));
         return new GrammarCompiler(CompilerOptions.defaults().withGoldCompatibility(gold))
                 .compile(text, name + ".grm").language();
     }
