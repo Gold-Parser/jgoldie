@@ -254,4 +254,37 @@ class CliTest {
         assertEquals(1, run("generic-parse", "lang/invalid_sample2.calc", "lang/calc.cgt").code());
         assertEquals(1, run("generic-parse").code());
     }
+
+    @Test
+    void aGrammarCanBeUsedAsTheLanguageDirectly() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("s.calc");
+            Files.writeString(source, "1 + 2");
+            Outcome o = run("parse", source.toString(), "--lang", "lang/calc.grm", "--no-tk", "--no-pt");
+            assertEquals(0, o.code(), o.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void problemsInAGrammarUsedAsTheLanguageAreReported() throws Exception {
+        Path dir = tempDir();
+        try {
+            Path source = dir.resolve("s.calc");
+            Files.writeString(source, "1 + 2");
+            Path grammar = dir.resolve("bad.grm");
+            Files.writeString(grammar, "\"Name\" = \"x\"\n\"Start Symbol\" = <A>\n<A> ::= a\nId = {Letter}+ =\n");
+            Outcome o = run("parse", source.toString(), "--lang", grammar.toString(), "--rich-diagnostics");
+            assertEquals(1, o.code());
+            assertTrue(o.err().contains("Id = {Letter}+ ="), o.err());
+            assertTrue(o.err().contains("^"), o.err());
+            Outcome j = run("parse", source.toString(), "--lang", grammar.toString(), "--json-diagnostics");
+            assertEquals(1, j.code());
+            assertTrue(j.out().contains("\"expected\""), j.out());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
 }

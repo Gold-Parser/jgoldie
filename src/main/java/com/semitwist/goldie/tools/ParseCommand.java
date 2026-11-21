@@ -10,6 +10,9 @@ import com.semitwist.goldie.diagnostic.DiagnosticRenderer;
 import com.semitwist.goldie.diagnostic.JsonDiagnosticRenderer;
 import com.semitwist.goldie.diagnostic.RichDiagnosticRenderer;
 import com.semitwist.goldie.diagnostic.TextDiagnosticRenderer;
+import com.semitwist.goldie.grmc.CompilationResult;
+import com.semitwist.goldie.grmc.GrammarCompileException;
+import com.semitwist.goldie.grmc.GrammarCompiler;
 import com.semitwist.goldie.io.SourceReader;
 import com.semitwist.goldie.lexer.LexResult;
 import com.semitwist.goldie.model.Language;
@@ -40,10 +43,14 @@ public final class ParseCommand implements Command {
                 goldie parse lang/valid_sample2.calc --lang=lang/calc.cgt
 
             If --lang is not specified, the language directory (--lang-dir, the goldie.lang.dir
-            system property, or ./lang) is searched for a CGT file named after the source file's extension.
+            system property, or ./lang) is searched for a CGT file named after the source file's extension
+            (or, failing that, a grammar named after it).
+
+            The language may also be a grammar: --lang=lang/calc.grm compiles it on the fly, and any
+            problems in the grammar are reported with the diagnostic options below.
 
             --help, /?         Displays this help screen
-            -l, --lang <cgt>   CGT file of language (default: "{lang-dir}/{src ext}.cgt")
+            -l, --lang <file>  CGT or grammar (.grm) file of language (default: "{lang-dir}/{src ext}.cgt")
             --lang-dir <dir>   Directory to look for language files in
             --pto <filename>   Parse tree output filename
             --tko <filename>   Token output filename
@@ -116,6 +123,12 @@ public final class ParseCommand implements Command {
         Path source = Path.of(options.positionals().get(0));
         Path langDir = options.isSet("lang-dir") ? Path.of(options.get("lang-dir", "")) : LanguageLocator.defaultLangDir();
         Path langFile = options.isSet("lang") ? Path.of(options.get("lang", "")) : LanguageLocator.inferFor(source, langDir);
+        if (!options.isSet("lang") && !Files.exists(langFile)) {
+            Path grammarFile = LanguageLocator.inferGrammarFor(source, langDir);
+            if (Files.exists(grammarFile)) {
+                langFile = grammarFile;
+            }
+        }
 
         String treeOut = options.isSet("no-pt") ? "" : options.get("pto", source + ".pt." + type);
         String tokensOut = options.isSet("no-tk") ? "" : options.get("tko", source + ".tk." + type);
@@ -129,8 +142,11 @@ public final class ParseCommand implements Command {
         }
 
         try {
-            Language language = new CgtLanguageLoader().load(langFile);
             Reporting reporting = new Reporting(mode, maxExpected, maxErrors);
+            Language language = loadLanguage(langFile, reporting, out, err);
+            if (language == null) {
+                return 1;
+            }
             return process(source, GoldEngine.of(language), treeOut, tokensOut,
                     formatter, reporting, progress, out, err) ? 0 : 1;
         } catch (GoldieException | IOException e) {
@@ -140,6 +156,36 @@ public final class ParseCommand implements Command {
     }
 
     private enum Mode { TEXT, RICH, JSON }
+
+    /** Loads a CGT, or compiles a grammar and reports its problems; null if the grammar has errors. */
+    private static Language loadLanguage(Path file, Reporting reporting, PrintStream out, PrintStream err)
+            throws IOException {
+        if (!file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".grm")) {
+            return new CgtLanguageLoader().load(file);
+        }
+        String text = SourceReader.readFile(file);
+        DiagnosticRenderer renderer = switch (reporting.mode()) {
+            case JSON -> new JsonDiagnosticRenderer();
+            case RICH -> new RichDiagnosticRenderer(text, reporting.maxExpected()).withoutSummary();
+            case TEXT -> new TextDiagnosticRenderer();
+        };
+        try {
+            CompilationResult result = new GrammarCompiler().compile(text, file.toString());
+            if (reporting.mode() != Mode.JSON && !result.diagnostics().reports().isEmpty()) {
+                err.print(renderer.render(result.diagnostics().reports()));
+            }
+            return result.language();
+        } catch (GrammarCompileException e) {
+            if (reporting.mode() == Mode.JSON) {
+                out.print(renderer.render(e.reports()));
+            } else {
+                err.print(renderer.render(e.reports()));
+                long n = e.reports().stream().filter(Diagnostic::isError).count();
+                err.println(n + " Error(s) in the grammar");
+            }
+            return null;
+        }
+    }
 
     private record Reporting(Mode mode, int maxExpected, int maxErrors) {}
 

@@ -20,4 +20,10 @@ final class LanguageLocator {
         String extension = dot >= 0 ? name.substring(dot + 1) : "";
         return langDir.resolve(extension + ".cgt");
     }
+
+    /** The grammar file for a source file, inferred from its extension. */
+    static Path inferGrammarFor(Path sourceFile, Path langDir) {
+        String cgt = inferFor(sourceFile, langDir).getFileName().toString();
+        return langDir.resolve(cgt.substring(0, cgt.length() - 4) + ".grm");
+    }
 }
