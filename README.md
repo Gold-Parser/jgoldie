@@ -21,6 +21,7 @@ java -jar target/goldie-*.jar --help
 java -jar target/goldie-*.jar parse lang/valid_sample2.calc -p
 java -jar target/goldie-*.jar dumpcgt lang/calc.cgt
 java -jar target/goldie-*.jar inspect-cgt lang/calc.cgt          # every record as a tree
+java -jar target/goldie-*.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
 echo "(1+2)*3" | java -jar target/goldie-*.jar calc
 java -jar target/goldie-*.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
 ```
@@ -482,3 +483,14 @@ the differences (`[+]`, `[-]`, `[~]`), matching records by name, or by index wit
 `inspect-cgt gold.cgt --diff mine.cgt` shows how a grammar compiled with `grmc --gold` differs from the same one
 compiled by GOLD Parser Builder. `-n` means `--nonterminals` here (not `--no-filename`, which has no short form).
 Without `-o` the tree is printed; with `-o file` it is written as UTF-8.
+
+## cgt2grm
+
+`goldie cgt2grm file.cgt` rebuilds a grammar from a compiled table (`-o file.grm`, `-o -` for the screen,
+`--no-comments`). A CGT keeps the rules and the lexer's automaton, not the grammar's text, so the terminals' patterns are
+derived from the automaton (the DFA is minimised, then converted to a regular expression by state elimination;
+keywords that the DFA hands to their own terminals are folded back out of patterns such as an identifier), character
+sets get new names (built from `{Letter}`, `{Printable}`... plus or minus a few characters), and comments and layout are gone.
+Compiling the result gives a language that scans and parses the same way; `GrammarDecompilerTest` checks this for every
+bundled `.cgt` by comparing the lexers on a product automaton. An existing output file is not overwritten unless
+`--force` is given, so the original grammar next to the table is safe.
