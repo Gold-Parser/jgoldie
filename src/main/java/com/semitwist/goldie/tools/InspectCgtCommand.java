@@ -135,8 +135,11 @@ public final class InspectCgtCommand implements Command {
             sections.removeAll(EnumSet.of(Section.FLAGS, Section.CHECK));
         }
 
+        // A screen that cannot show the drawing characters gets plain ASCII (a file is always UTF-8).
+        boolean ascii = options.isSet("ascii")
+                || (!options.isSet("out") && !out.charset().newEncoder().canEncode("├─└│→…↔"));
         CgtInspector.Settings settings = new CgtInspector.Settings(sections, options.isSet("group"),
-                options.isSet("raw"), !options.isSet("no-resolve"), options.isSet("ascii"),
+                options.isSet("raw"), !options.isSet("no-resolve"), ascii,
                 options.isSet("diff-index"), options.isSet("full"), options.isSet("check-all"), state,
                 !options.isSet("no-filename"));
 

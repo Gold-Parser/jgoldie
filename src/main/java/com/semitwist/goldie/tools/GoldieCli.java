@@ -53,6 +53,10 @@ public final class GoldieCli {
     }
 
     public static void main(String[] args) {
-        System.exit(standard().run(List.of(args), System.out, System.err));
+        int code;
+        try (ConsoleEncoding console = ConsoleEncoding.open()) {
+            code = standard().run(List.of(args), console.out(), console.err());
+        }
+        System.exit(code);
     }
 }
