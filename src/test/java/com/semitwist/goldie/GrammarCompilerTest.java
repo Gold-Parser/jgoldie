@@ -127,6 +127,19 @@ class GrammarCompilerTest {
     }
 
     @Test
+    void goldCompatibilityReproducesTheCalcCgtCompiledByTheRealGoldBuilderByteForByte() throws Exception {
+        byte[] original;
+        try (var in = GrammarCompilerTest.class.getResourceAsStream("/gold-compiled/calc-gold.cgt")) {
+            original = in.readAllBytes();
+        }
+        String text = SourceReader.readFile(java.nio.file.Path.of("lang/calc.grm"));
+        Language language = new GrammarCompiler(CompilerOptions.defaults().withGoldCompatibility(true))
+                .compile(text, "calc.grm").language();
+        assertTrue(java.util.Arrays.equals(original, CgtWriter.toBytes(language)),
+                "calc.cgt compiled with --gold differs from the one made by GOLD Parser Builder");
+    }
+
+    @Test
     void goldCompatibilityNumbersImplicitTerminalsBeforeDeclaredOnes() {
         String text = grammar("\"Start Symbol\" = <S>", "Alpha = 'q'", "<S> ::= Alpha 'z'");
         List<String> normal = compile(text).language().symbols().stream().map(s -> s.name()).toList();

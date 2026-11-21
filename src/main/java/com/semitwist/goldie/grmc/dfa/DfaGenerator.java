@@ -198,7 +198,10 @@ public final class DfaGenerator {
             merged.computeIfAbsent(new StateSetKey(distinct), k -> new Transition(distinct, new ArrayList<>()))
                     .inputs().add(input);
         }
-        return new ArrayList<>(merged.values());
+        List<Transition> result = new ArrayList<>(merged.values());
+        // GOLD numbers the new states in terminal order, not in character order.
+        result.sort(Comparator.comparingInt(tr -> tr.targets()[0]));
+        return result;
     }
 
     /**

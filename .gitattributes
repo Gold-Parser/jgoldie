@@ -2,3 +2,4 @@
 *.cgt binary
 *.egt binary
 src/test/resources/original-dumpcgt/* binary
+src/test/resources/gold-compiled/* binary
