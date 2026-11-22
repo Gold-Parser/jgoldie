@@ -494,3 +494,20 @@ sets get new names (built from `{Letter}`, `{Printable}`... plus or minus a few 
 Compiling the result gives a language that scans and parses the same way; `GrammarDecompilerTest` checks this for every
 bundled `.cgt` by comparing the lexers on a product automaton. An existing output file is not overwritten unless
 `--force` is given, so the original grammar next to the table is safe.
+
+## Virtual terminals
+
+`"Virtual Terminals" = IndentInc IndentDec` (or quoted, `'==>' '<=='`; separated by spaces, no commas) puts terminals in the
+symbol table that the lexer never produces, for languages like Python where the program has to create tokens such as an
+increase or decrease of indentation. Rules use them like any terminal. At run time lex, insert the tokens, then parse:
+
+```java
+LexResult lexed = engine.lex(source);
+Symbol inc = language.symbolsNamed("IndentInc").get(0);          // language.virtualTerminals() lists them all
+List<Token> tokens = new ArrayList<>(lexed.tokens());
+tokens.add(index, TerminalToken.virtual(inc, tokens.get(index).span()));   // empty text, placed where you say
+ParseResult parsed = engine.parse(lexed.withTokens(tokens));
+```
+
+`grmc` rejects a name that is also given a pattern; in the compiled table a virtual terminal is an ordinary terminal that no DFA
+state accepts, and `cgt2grm` rebuilds the `"Virtual Terminals"` parameter from exactly those.

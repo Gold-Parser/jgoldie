@@ -96,6 +96,9 @@ public final class DfaGenerator {
             if (type == SymbolType.NON_TERMINAL || type == SymbolType.EOF || type == SymbolType.ERROR) {
                 continue;
             }
+            if (terminal.isVirtual()) {
+                continue;
+            }
             NfaFragment fragment = factory.build(terminal.regex());
             if (fragment.isEmpty()) {
                 continue;

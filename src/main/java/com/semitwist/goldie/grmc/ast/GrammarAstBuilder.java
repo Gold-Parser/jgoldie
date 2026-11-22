@@ -124,6 +124,7 @@ public final class GrammarAstBuilder {
                             "Invalid value for \"%s\" parameter: '%s'\nMust be true or false".formatted(name, stripped));
                 }
             }
+            case "virtual terminals" -> readVirtualTerminals(token, name, value);
             case "character mapping" -> {
                 switch (stripped.toLowerCase(Locale.ROOT)) {
                     case "unicode" -> model.useAnsiMapping(false);
@@ -137,6 +138,49 @@ public final class GrammarAstBuilder {
             default -> {
                 model.otherParameters().put(name, value);
                 diagnostics.warning(token, "Unrecognized parameter: '%s'".formatted(name));
+            }
+        }
+    }
+
+    /** {@code "Virtual Terminals" = IndentInc IndentDec '==>'}: names separated by white space, or quoted text. */
+    private void readVirtualTerminals(Token token, String parameter, String value) {
+        List<String> names = new ArrayList<>();
+        int i = 0;
+        while (i < value.length()) {
+            char c = value.charAt(i);
+            if (Character.isWhitespace(c) || c == '|') {
+                i++;
+            } else if (c == '\'') {
+                int end = value.indexOf('\'', i + 1);
+                if (end < 0) {
+                    diagnostics.error(token, "Invalid value for \"%s\" parameter: unterminated '...' literal".formatted(parameter));
+                    return;
+                }
+                names.add(value.substring(i + 1, end));
+                i = end + 1;
+            } else {
+                int end = i;
+                while (end < value.length() && !Character.isWhitespace(value.charAt(end)) && value.charAt(end) != '\'') {
+                    end++;
+                }
+                names.add(value.substring(i, end));
+                i = end;
+            }
+        }
+        if (names.isEmpty() || names.stream().anyMatch(String::isEmpty)) {
+            diagnostics.error(token, ("Invalid value for \"%s\" parameter: list the terminals separated by spaces, "
+                    + "for example IndentInc IndentDec or '==>' '<=='").formatted(parameter));
+            return;
+        }
+        for (String name : names) {
+            TerminalDef existing = model.terminals().get(name);
+            if (existing != null && existing.explicit()) {
+                diagnostics.warning(token, existing.isVirtual()
+                        ? "Duplicate virtual terminal '%s'".formatted(name)
+                        : "'%s' is already defined as a terminal; it cannot also be virtual".formatted(name));
+            } else {
+                // (a literal of the same text used in an earlier rule becomes the virtual terminal)
+                model.terminals().put(name, new TerminalDef(true, SymbolType.TERMINAL, null));
             }
         }
     }

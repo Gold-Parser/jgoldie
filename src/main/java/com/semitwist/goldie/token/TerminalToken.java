@@ -21,6 +21,16 @@ public non-sealed class TerminalToken extends Token {
         this.commentMode = Objects.requireNonNull(commentMode, "commentMode");
     }
 
+    /**
+     * A token of a virtual terminal, which the program creates itself (see "Virtual Terminals"): it has no text
+     * and sits at {@code at}, a place in the source such as the start of the first token of a line.
+     */
+    public static TerminalToken virtual(Symbol symbol, SourceSpan at) {
+        SourceSpan empty = new SourceSpan(at.file(), at.line(), at.column(), at.startIndex(), at.startIndex(),
+                at.line(), at.column());
+        return new TerminalToken(symbol, "", empty, CommentMode.NONE);
+    }
+
     /** The exact source text of this token. */
     public final String content() {
         return content;

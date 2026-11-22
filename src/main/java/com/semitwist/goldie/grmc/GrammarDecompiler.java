@@ -404,6 +404,7 @@ public final class GrammarDecompiler {
     private record Terminal(Symbol symbol, Re regex, String literal, String declName, String refName, boolean implicit) {}
 
     private final Map<Integer, Terminal> terminals = new TreeMap<>();
+    private final Map<Integer, String> virtualRefs = new HashMap<>();
     private final Map<CharSet, String> setNames = new LinkedHashMap<>();
     private final Set<String> usedSetNames = new HashSet<>();
     private final Map<CharSet, CharSet> definitions = new LinkedHashMap<>();
@@ -425,15 +426,18 @@ public final class GrammarDecompiler {
                 acceptStates.computeIfAbsent(state.acceptSymbolIndex(), k -> new TreeSet<>()).add(s);
             }
         }
+        List<Symbol> virtual = new ArrayList<>();
         Set<Integer> referenced = new HashSet<>();
         for (Rule r : lang.rules()) {
             referenced.addAll(r.subSymbolIndices());
         }
 
-        // pass 1: each terminal's pattern as the DFA stands
+        // pass 1: each terminal's pattern as the DFA stands (a terminal no state accepts is a virtual one)
         Map<Integer, Re> plain = new TreeMap<>();
         for (Symbol sym : lang.symbols()) {
-            if (isLexical(sym)) {
+            if (sym.type() == SymbolType.TERMINAL && !acceptStates.containsKey(sym.id())) {
+                virtual.add(sym);
+            } else if (isLexical(sym)) {
                 Set<Integer> accepts = acceptStates.get(sym.id());
                 Re re = accepts == null ? null : regexFor(accepts, sym.name());
                 if (re == null) {
@@ -534,6 +538,11 @@ public final class GrammarDecompiler {
             terminals.put(e.getKey(), new Terminal(sym, e.getValue(), literal, decl, ref, implicit));
         }
 
+        for (Symbol sym : virtual) {
+            String bare = mangle(sym.name(), false);
+            virtualRefs.put(sym.id(), bare.equals(sym.name()) ? bare : "'" + sym.name() + "'");
+        }
+
         // terminal declarations (collects the character sets they use)
         List<String> terminalLines = new ArrayList<>();
         for (Terminal t : terminals.values()) {
@@ -554,7 +563,13 @@ public final class GrammarDecompiler {
         parameter(out, "Author", lang.author());
         parameter(out, "About", lang.about());
         out.append("\"Case Sensitive\" = ").append(lang.caseSensitive() ? "True" : "False").append('\n');
-        out.append("\"Start Symbol\" = ").append(lang.startSymbol().name()).append("\n\n");
+        out.append("\"Start Symbol\" = ").append(lang.startSymbol().name()).append('\n');
+        if (!virtual.isEmpty()) {
+            out.append("\"Virtual Terminals\" =");
+            virtual.forEach(s -> out.append(' ').append(virtualRefs.get(s.id())));
+            out.append('\n');
+        }
+        out.append('\n');
 
         if (!definitions.isEmpty()) {
             if (comments) {
@@ -630,6 +645,9 @@ public final class GrammarDecompiler {
             return sym.name();
         }
         Terminal t = terminals.get(sym.id());
+        if (t == null && virtualRefs.containsKey(sym.id())) {
+            return virtualRefs.get(sym.id());
+        }
         if (t == null) {
             return mangle(sym.name(), false);
         }

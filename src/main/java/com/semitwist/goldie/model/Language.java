@@ -92,6 +92,21 @@ public final class Language {
     public List<LalrState> lalrStates() { return lalrStates; }
 
     public Symbol symbol(int index) { return symbols.get(index); }
+
+    /**
+     * The terminals that the lexer can never produce because no DFA state accepts them ("Virtual Terminals"):
+     * the program creates such tokens itself, e.g. for the indentation of a Python-like language.
+     */
+    public List<Symbol> virtualTerminals() {
+        java.util.Set<Integer> accepted = new java.util.HashSet<>();
+        for (DfaState state : dfaStates) {
+            if (state.accept()) {
+                accepted.add(state.acceptSymbolIndex());
+            }
+        }
+        return symbols.stream()
+                .filter(s -> s.type() == SymbolType.TERMINAL && !accepted.contains(s.id())).toList();
+    }
     public CharSet charSet(int index) { return charSets.get(index); }
     public Rule rule(int index) { return rules.get(index); }
     public DfaState dfaState(int index) { return dfaStates.get(index); }

@@ -13,6 +13,11 @@ public record LexResult(String source, String filename, List<Token> tokens, List
         errors = List.copyOf(errors);
     }
 
+    /** The same result with another token list, e.g. after inserting virtual terminals. */
+    public LexResult withTokens(List<Token> newTokens) {
+        return new LexResult(source, filename, newTokens, errors);
+    }
+
     public boolean hasErrors() {
         return !errors.isEmpty();
     }

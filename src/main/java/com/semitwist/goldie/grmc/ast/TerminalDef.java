@@ -20,6 +20,11 @@ public final class TerminalDef {
     public SymbolType type() { return type; }
     /** Null only for the built-in EOF and Error terminals. */
     public RegexAst regex() { return regex; }
+    /**
+     * A "Virtual Terminals" entry: it is in the symbol table but has no pattern, so the lexer never produces it;
+     * the program creates such tokens itself (an indent or dedent, say).
+     */
+    public boolean isVirtual() { return type == SymbolType.TERMINAL && regex == null; }
     public int id() { return id; }
     public void id(int id) { this.id = id; }
 
