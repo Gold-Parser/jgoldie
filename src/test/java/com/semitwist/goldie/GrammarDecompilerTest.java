@@ -124,4 +124,63 @@ class GrammarDecompilerTest {
         String text = GrammarDecompiler.decompile(load("lang/Simple.cgt"), "Simple.cgt", false).text();
         assertTrue(text.contains("Id = {Letter} {Alphanumeric}*"), text);
     }
+
+    private static Language compileText(String text) {
+        CompilationResult r = new GrammarCompiler().compile(text, "t.grm");
+        assertFalse(r.diagnostics().hasErrors(), r.diagnostics().summary());
+        return r.language();
+    }
+
+    @Test
+    void setsAreNamedAfterTheirContents() {
+        Language original = compileText("""
+                "Start Symbol" = <S>
+                "Case Sensitive" = True
+                {Hex Digit} = {Digit} + [ABCDEFabcdef]
+                {Id Start}  = {Letter} + [_]
+                {Text Ch}   = {Printable} - ["]
+                Hex  = '0x' {Hex Digit}+
+                Id   = {Id Start} {Alphanumeric}*
+                Text = '"' {Text Ch}* '"'
+                <S> ::= Hex | Id | Text
+                """);
+        String text = GrammarDecompiler.decompile(original, "x.cgt", false).text();
+        assertTrue(text.contains("{Hex Digit} = {Digit} + [ABCDEFabcdef]"), text);
+        assertTrue(text.contains("{Letter Plus Underscore} = {Letter} + [_]"), text);
+        assertTrue(text.contains("{Printable Minus Quote} = {Printable} - [\"]"), text);
+        assertTrue(text.contains("Hex = '0x' {Hex Digit}+"), text);
+        assertFalse(text.contains("Chars}"), text);
+        assertSameLexer(original, rebuild(original));
+    }
+
+    @Test
+    void sharedBeginningsAndEndsOfAlternativesAreMerged() {
+        Language original = compileText("""
+                "Start Symbol" = <S>
+                Op = '<' | '<=' | '<<' | '<<=' | '<>'
+                Num = {Digit}+ '.' {Digit}+ | {Digit}+
+                <S> ::= Op | Num
+                """);
+        String text = GrammarDecompiler.decompile(original, "x.cgt", false).text();
+        String op = text.lines().filter(l -> l.startsWith("Op =")).findFirst().orElseThrow();
+        assertEquals("Op = '<' ([=>] | '<' '='?)?", op);
+        assertTrue(text.contains("Num = {Digit}+ ('.' {Digit}+)?"), text);
+        assertSameLexer(original, rebuild(original));
+    }
+
+    @Test
+    void longAlternationsContinueOnLinesStartingWithABar() {
+        StringBuilder grammar = new StringBuilder("\"Start Symbol\" = <S>\nWord =");
+        String[] words = {"quartz", "bishop", "marmot", "violet", "jigsaw", "fabric", "zephyr", "cobalt", "tundra",
+                "dagger", "lumber", "nectar", "oyster", "pewter", "ripple", "saddle", "walnut", "yonder", "humble"};
+        for (int i = 0; i < words.length; i++) {
+            grammar.append(i == 0 ? " '" : " | '").append(words[i]).append('\'');
+        }
+        grammar.append("\n<S> ::= Word\n");
+        Language original = compileText(grammar.toString());
+        String text = GrammarDecompiler.decompile(original, "x.cgt", false).text();
+        assertTrue(text.contains("\n     | "), text);
+        assertTrue(text.lines().allMatch(l -> l.length() <= 110), text);
+        assertSameLexer(original, rebuild(original));
+    }
 }

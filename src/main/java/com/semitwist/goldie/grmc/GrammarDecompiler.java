@@ -157,11 +157,25 @@ public final class GrammarDecompiler {
         List<Re> flat = new ArrayList<>();
         addAlt(flat, a);
         addAlt(flat, b);
+        return alternatives(flat, true);
+    }
+
+    /** Builds the alternation of the given parts, tidied up; with {@code factor} common beginnings and ends are merged. */
+    private static Re alternatives(List<Re> flat, boolean factor) {
         boolean optional = false;
         List<Re> unique = new ArrayList<>();
         CharSet union = null;
         int unionAt = -1;
-        for (Re r : flat) {
+        List<Re> expanded = new ArrayList<>();
+        for (Re r : flat) { // x? | y is (x | y)?
+            if (r instanceof Rep rep && rep.kind == '?') {
+                optional = true;
+                addAlt(expanded, rep.inner);
+            } else {
+                expanded.add(r);
+            }
+        }
+        for (Re r : expanded) {
             if (r instanceof Eps) {
                 optional = true;
             } else if (r instanceof Chars c) {
@@ -177,14 +191,80 @@ public final class GrammarDecompiler {
         if (unionAt >= 0) {
             unique.set(unionAt, new Chars(union));
         }
-        Re core = unique.size() == 1 ? unique.get(0) : new Alt(unique);
-        if (!optional) {
+        if (factor && unique.size() >= 2 && unique.size() <= 48) {
+            for (int round = 0; round < 4; round++) {
+                String before = join("alt", unique);
+                unique = factorEnds(factorBeginnings(unique));
+                if (before.equals(join("alt", unique))) {
+                    break;
+                }
+            }
+        }
+        Re core = unique.isEmpty() ? EPS : unique.size() == 1 ? unique.get(0) : new Alt(unique);
+        if (!optional || core instanceof Eps) {
             return core;
         }
         if (core instanceof Rep rep) {
             return rep.kind == '+' ? new Rep(rep.inner, '*') : core;
         }
         return new Rep(core, '?');
+    }
+
+    private static List<Re> sequence(Re r) {
+        return r instanceof Cat c ? c.parts : r instanceof Eps ? List.of() : List.of(r);
+    }
+
+    private static Re catOf(List<Re> parts) {
+        return cat(parts.toArray(new Re[0]));
+    }
+
+    /** {@code a b | a c} becomes {@code a (b | c)}. */
+    private static List<Re> factorBeginnings(List<Re> alts) {
+        Map<String, List<Re>> groups = new LinkedHashMap<>();
+        for (Re r : alts) {
+            List<Re> s = sequence(r);
+            groups.computeIfAbsent(s.isEmpty() ? "" : s.get(0).key, k -> new ArrayList<>()).add(r);
+        }
+        List<Re> out = new ArrayList<>();
+        for (List<Re> group : groups.values()) {
+            if (group.size() == 1 || sequence(group.get(0)).isEmpty()) {
+                out.addAll(group);
+                continue;
+            }
+            Re head = sequence(group.get(0)).get(0);
+            List<Re> rests = new ArrayList<>();
+            for (Re r : group) {
+                List<Re> s = sequence(r);
+                rests.add(catOf(s.subList(1, s.size())));
+            }
+            out.add(cat(head, alternatives(rests, true)));
+        }
+        return out;
+    }
+
+    /** {@code b x | c x} becomes {@code (b | c) x}. */
+    private static List<Re> factorEnds(List<Re> alts) {
+        Map<String, List<Re>> groups = new LinkedHashMap<>();
+        for (Re r : alts) {
+            List<Re> s = sequence(r);
+            groups.computeIfAbsent(s.isEmpty() ? "" : s.get(s.size() - 1).key, k -> new ArrayList<>()).add(r);
+        }
+        List<Re> out = new ArrayList<>();
+        for (List<Re> group : groups.values()) {
+            if (group.size() == 1 || sequence(group.get(0)).isEmpty()) {
+                out.addAll(group);
+                continue;
+            }
+            List<Re> first = sequence(group.get(0));
+            Re last = first.get(first.size() - 1);
+            List<Re> heads = new ArrayList<>();
+            for (Re r : group) {
+                List<Re> s = sequence(r);
+                heads.add(catOf(s.subList(0, s.size() - 1)));
+            }
+            out.add(cat(alternatives(heads, true), last));
+        }
+        return out;
     }
 
     private static void addAlt(List<Re> out, Re r) {
@@ -547,7 +627,7 @@ public final class GrammarDecompiler {
         List<String> terminalLines = new ArrayList<>();
         for (Terminal t : terminals.values()) {
             if (!t.implicit()) {
-                terminalLines.add(t.declName() + " = " + render(t.regex(), 0, t.symbol().name()));
+                terminalLines.add(terminalLine(t));
             }
         }
 
@@ -576,7 +656,7 @@ public final class GrammarDecompiler {
                 out.append("! ---- Character sets\n\n");
             }
             for (Map.Entry<CharSet, CharSet> e : definitions.entrySet()) {
-                out.append('{').append(setNames.get(e.getKey())).append("} = ").append(definition(e.getValue())).append('\n');
+                out.append('{').append(setNames.get(e.getKey())).append("} = ").append(definition(e.getValue(), setNames.get(e.getKey()).length() + 4)).append('\n');
             }
             out.append('\n');
         }
@@ -590,6 +670,30 @@ public final class GrammarDecompiler {
         }
         rules(out);
         return out.toString();
+    }
+
+    private static final int WIDTH = 100;
+
+    /** {@code Name = pattern}; a long alternation continues on lines that start with {@code |}, under the {@code =}. */
+    private String terminalLine(Terminal t) {
+        String owner = t.symbol().name();
+        String head = t.declName() + " = ";
+        List<String> parts = new ArrayList<>();
+        if (t.regex() instanceof Alt alt) {
+            alt.parts.forEach(p -> parts.add(render(p, 1, owner)));
+        } else {
+            return head + render(t.regex(), 0, owner);
+        }
+        String oneLine = head + String.join(" | ", parts);
+        if (oneLine.length() <= WIDTH) {
+            return oneLine;
+        }
+        StringBuilder sb = new StringBuilder(head).append(parts.get(0));
+        String pad = " ".repeat(Math.max(0, t.declName().length() + 1));
+        for (String part : parts.subList(1, parts.size())) {
+            sb.append('\n').append(pad).append("| ").append(part);
+        }
+        return sb.toString();
     }
 
     private static boolean isLexical(Symbol s) {
@@ -828,14 +932,111 @@ public final class GrammarDecompiler {
         if (existing != null) {
             return existing;
         }
-        String base = owner.replaceAll("[{}]", "").strip() + " Chars";
+        String base = describe(set);
+        if (base == null) {
+            base = owner.replaceAll("[{}]", "").strip() + " Chars";
+        }
+        // a well-known set that the definition builds on has to be defined before it
+        Decomp d = decompose(set, true);
+        if (d.known() != null) {
+            registerKnown(d.known());
+        }
+        return register(set, base);
+    }
+
+    private String register(CharSet set, String base) {
         String name = base;
         for (int i = 2; !usedSetNames.add(name.toLowerCase(Locale.ROOT)) || builtins.contains(name); i++) {
             name = base + " " + i;
         }
         setNames.put(set, name);
-        definitions.put(set, fold(set));
+        definitions.put(set, set);
         return name;
+    }
+
+    private void registerKnown(Known k) {
+        CharSet set = norm(k.set());
+        if (!setNames.containsKey(set)) {
+            knownRegistered.add(set);
+            register(set, k.name());
+        }
+    }
+
+    private final Set<CharSet> knownRegistered = new HashSet<>();
+
+    // ---- naming sets after what they contain -----------------------------------------------------
+
+    private static CharSet span(int... bounds) {
+        CharSet set = CharSet.ofCodePoints();
+        for (int i = 0; i < bounds.length; i += 2) {
+            for (int cp = bounds[i]; cp <= bounds[i + 1]; cp++) {
+                set = set.union(CharSet.ofCodePoints(cp));
+            }
+        }
+        return set;
+    }
+
+    private record Known(String name, CharSet set) {}
+
+    private List<Known> known() {
+        return List.of(
+                new Known("Hex Digit", span('0', '9', 'A', 'F', 'a', 'f')),
+                new Known("Octal Digit", span('0', '7')),
+                new Known("Binary Digit", span('0', '1')),
+                new Known("Nonzero Digit", span('1', '9')),
+                new Known("Lowercase Letter", span('a', 'z')),
+                new Known("Uppercase Letter", span('A', 'Z')),
+                new Known("Sign", span('+', '+', '-', '-')),
+                new Known("Newline Char", span('\n', '\n', '\r', '\r')));
+    }
+
+    private static final Map<Character, String> CHAR_NAMES = Map.ofEntries(
+            Map.entry('_', "Underscore"), Map.entry('-', "Hyphen"), Map.entry('.', "Dot"), Map.entry(',', "Comma"),
+            Map.entry(';', "Semicolon"), Map.entry(':', "Colon"), Map.entry('!', "Bang"), Map.entry('?', "Question Mark"),
+            Map.entry('\'', "Apostrophe"), Map.entry('"', "Quote"), Map.entry('(', "Left Paren"),
+            Map.entry(')', "Right Paren"), Map.entry('[', "Left Bracket"), Map.entry(']', "Right Bracket"),
+            Map.entry('{', "Left Brace"), Map.entry('}', "Right Brace"), Map.entry('@', "At"), Map.entry('*', "Star"),
+            Map.entry('/', "Slash"), Map.entry('\\', "Backslash"), Map.entry('&', "Ampersand"), Map.entry('#', "Hash"),
+            Map.entry('%', "Percent"), Map.entry('`', "Backtick"), Map.entry('^', "Caret"), Map.entry('+', "Plus"),
+            Map.entry('<', "Less"), Map.entry('=', "Equals"), Map.entry('>', "Greater"), Map.entry('|', "Pipe"),
+            Map.entry('~', "Tilde"), Map.entry('$', "Dollar"), Map.entry(' ', "Space"));
+
+    private String charName(int cp) {
+        if (cp < 0x80 && CHAR_NAMES.containsKey((char) cp)) {
+            return CHAR_NAMES.get((char) cp);
+        }
+        if (cp < 0x80 && Character.isLetterOrDigit(cp)) {
+            return String.valueOf(Character.toUpperCase((char) cp));
+        }
+        String builtin = builtinName(CharSet.ofCodePoints(cp));
+        return builtin;
+    }
+
+    /** A name for the set that says what is in it, or null if nothing short and clear can be said. */
+    private String describe(CharSet set) {
+        for (Known k : known()) {
+            if (norm(k.set()).equals(set)) {
+                return k.name();
+            }
+        }
+        Decomp d = decompose(set, true);
+        int[] extra = d.extra().toCodePoints();
+        if (extra.length == 0 || extra.length > 3) {
+            return null;
+        }
+        List<String> names = new ArrayList<>();
+        for (int cp : extra) {
+            String n = charName(cp);
+            if (n == null) {
+                return null;
+            }
+            names.add(n);
+        }
+        if (d.base() == null) {
+            return String.join(" Or ", names);
+        }
+        String name = d.base() + (d.sign() == '+' ? " Plus " : " Minus ") + String.join(" ", names);
+        return name.length() <= 36 ? name : null;
     }
 
     // ---- set definitions -------------------------------------------------------------------------
@@ -843,45 +1044,95 @@ public final class GrammarDecompiler {
     private static final List<String> BASES = List.of("Letter", "Digit", "AlphaNumeric", "Printable", "Whitespace",
             "All Whitespace", "All Valid", "Printable Extended", "Control Codes");
 
-    /** {@code {Base} + items}, {@code {Base} - items} or a plain list of ranges, whichever is shortest. */
-    private String definition(CharSet reduced) {
-        CharSet full = reduced; // sets are named from the unfolded set; see nameFor
-        String best = items(full, "").replaceFirst("^ \\+ ", "");
-        int bestCost = itemCount(full);
+    /** A set as a builtin set with some characters added or taken away ({@code base} is null: listed in full). */
+    private record Decomp(String base, char sign, CharSet extra, List<String> pieces, Known known) {}
+
+    /** Which sets could serve as the base: the builtin ones and, if allowed, the well-known ones (Hex Digit...). */
+    private Decomp decompose(CharSet full, boolean withKnown) {
+        Decomp best = new Decomp(null, '+', full, items(full), null);
+        int bestCost = itemCount(full) + 2; // a base wins a tie: {Digit} + [_] reads better than {&30 .. &39} + [_]
+        List<Known> candidates = new ArrayList<>();
         for (String base : BASES) {
             CharSet b = builtins.get(base);
-            if (b == null || (!lang.caseSensitive() && false)) {
+            if (b != null) {
+                candidates.add(new Known(base.equals("AlphaNumeric") ? "Alphanumeric" : base, b));
+            }
+        }
+        boolean builtinOnly = !withKnown;
+        if (withKnown) {
+            for (Known k : known()) {
+                candidates.add(new Known(k.name(), norm(k.set())));
+            }
+        }
+        for (Known c : candidates) {
+            if (c.set().equals(full)) {
                 continue;
             }
-            String displayName = base.equals("AlphaNumeric") ? "Alphanumeric" : base;
-            if (contains(full, b)) {
-                CharSet extra = full.minus(b);
-                int cost = 1 + itemCount(extra);
-                if (cost < bestCost) {
-                    bestCost = cost;
-                    best = "{" + displayName + "}" + items(extra, "+");
+            boolean isKnown = known().stream().anyMatch(k -> k.name().equals(c.name()));
+            Known marker = isKnown ? c : null;
+            if (contains(full, c.set())) {
+                CharSet extra = full.minus(c.set());
+                if (1 + itemCount(extra) < bestCost) {
+                    bestCost = 1 + itemCount(extra);
+                    best = new Decomp(c.name(), '+', extra, items(extra), marker);
                 }
-            } else if (contains(b, full)) {
-                CharSet removed = b.minus(full);
-                int cost = 1 + itemCount(removed);
-                if (cost < bestCost) {
-                    bestCost = cost;
-                    best = "{" + displayName + "}" + items(removed, "-");
+            } else if (contains(c.set(), full)) {
+                CharSet removed = c.set().minus(full);
+                if (1 + itemCount(removed) < bestCost) {
+                    bestCost = 1 + itemCount(removed);
+                    best = new Decomp(c.name(), '-', removed, items(removed), marker);
                 }
             }
         }
-        return best.isEmpty() ? "[]" : best;
+        return builtinOnly && best.known() != null ? best : best;
+    }
+
+    /** The definition's text; it continues on lines that start with {@code +} or {@code -} when it is long. */
+    private String definition(CharSet set, int indentOfFirstLine) {
+        Decomp d = decompose(set, !knownRegistered.contains(set));
+        List<String> parts = new ArrayList<>();
+        if (d.base() != null) {
+            parts.add("{" + d.base() + "}");
+            d.pieces().forEach(p -> parts.add(d.sign() + " " + p));
+        } else if (d.pieces().isEmpty()) {
+            parts.add("[]");
+        } else {
+            parts.add(d.pieces().get(0));
+            d.pieces().subList(1, d.pieces().size()).forEach(p -> parts.add("+ " + p));
+        }
+        String oneLine = String.join(" ", parts);
+        if (indentOfFirstLine + oneLine.length() <= WIDTH) {
+            return oneLine;
+        }
+        StringBuilder sb = new StringBuilder(parts.get(0));
+        for (String part : parts.subList(1, parts.size())) {
+            sb.append("\n    ").append(part);
+        }
+        return sb.toString();
     }
 
     private static boolean contains(CharSet outer, CharSet inner) {
         return inner.minus(outer).isEmpty();
     }
 
+    /** A short run of ordinary characters, which reads better as {@code [ABCDEF]} than as a range of codes. */
+    private static boolean isSafeRun(CharSet.Range r) {
+        if (r.end() - r.start() >= 6) {
+            return false;
+        }
+        for (int cp = r.start(); cp <= r.end(); cp++) {
+            if (!isSafeSetChar(cp)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private int itemCount(CharSet set) {
         int safe = 0;
         int others = 0;
         for (CharSet.Range r : set.ranges()) {
-            if (r.start() == r.end() && isSafeSetChar(r.start())) {
+            if (isSafeRun(r)) {
                 safe++;
             } else {
                 others++;
@@ -890,13 +1141,15 @@ public final class GrammarDecompiler {
         return others + (safe > 0 ? 1 : 0);
     }
 
-    /** The set as {@code op item} pieces (op empty: the first item has none). */
-    private String items(CharSet set, String op) {
+    /** The set as separate items: one {@code [chars]} literal, then named or numbered characters and ranges. */
+    private List<String> items(CharSet set) {
         StringBuilder literal = new StringBuilder();
         List<String> pieces = new ArrayList<>();
         for (CharSet.Range r : set.ranges()) {
-            if (r.start() == r.end() && isSafeSetChar(r.start())) {
-                literal.appendCodePoint(r.start());
+            if (isSafeRun(r)) {
+                for (int cp = r.start(); cp <= r.end(); cp++) {
+                    literal.appendCodePoint(cp);
+                }
             } else if (r.start() == r.end()) {
                 pieces.add(codeItem(r.start()));
             } else {
@@ -907,11 +1160,6 @@ public final class GrammarDecompiler {
         if (literal.length() > 0) {
             pieces.add(0, "[" + literal + "]");
         }
-        String sign = op.isEmpty() ? "+" : op;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < pieces.size(); i++) {
-            sb.append(i == 0 && op.isEmpty() ? " + " : " " + sign + " ").append(pieces.get(i));
-        }
-        return sb.toString();
+        return pieces;
     }
 }

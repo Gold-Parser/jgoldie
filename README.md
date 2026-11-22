@@ -492,6 +492,11 @@ Without `-o` the tree is printed; with `-o file` it is written as UTF-8.
 derived from the automaton (the DFA is minimised, then converted to a regular expression by state elimination;
 keywords that the DFA hands to their own terminals are folded back out of patterns such as an identifier), character
 sets get new names (built from `{Letter}`, `{Printable}`... plus or minus a few characters), and comments and layout are gone.
+Sets are named after what they hold (`{Hex Digit}`, `{Letter Plus Underscore}`, `{Printable Minus Quote}`; well-known
+ones such as `{Hex Digit}` are defined once and reused), alternatives with a common beginning or end are merged
+(`'<' | '<=' | '<<'` becomes `'<' ('=' | '<')?`...), and a long alternation continues on lines that start with `|`, as does
+a long set definition with `+` / `-` (the grammar language allows a line break only there, so a pattern inside parentheses
+stays on one line). GOLD cannot name a sub-pattern, only a set, so repeated sub-patterns are shared by factoring, not by name.
 Compiling the result gives a language that scans and parses the same way; `GrammarDecompilerTest` checks this for every
 bundled `.cgt` by comparing the lexers on a product automaton. An existing output file is not overwritten unless
 `--force` is given, so the original grammar next to the table is safe.
