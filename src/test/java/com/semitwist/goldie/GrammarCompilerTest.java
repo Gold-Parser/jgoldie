@@ -340,6 +340,50 @@ class GrammarCompilerTest {
     }
 
     @Test
+    void shiftReduceConflictsComeWithAnExampleAndBothReadings() {
+        String warning = warningsOf(DANGLING_ELSE).get(0);
+        assertTrue(warning.contains("Example input that triggers it:\n    if Id if Id Id \u2022 else"), warning);
+        assertTrue(warning.contains("Shift (the parser does this):\n    if Id [<Stmt> if Id Id \u2022 else Id]"), warning);
+        assertTrue(warning.contains("Reduce (ignored):\n    [<Stmt> if Id [<Stmt> if Id Id] \u2022 else Id]"), warning);
+
+        String expression = warningsOf(grammar(
+                "\"Start Symbol\" = <E>",
+                "Num = {Digit}+",
+                "<E> ::= <E> '+' <E> | Num")).get(0);
+        assertTrue(expression.contains("Num + Num \u2022 +"), expression);
+        assertTrue(expression.contains("Num + [<E> Num \u2022 + Num]"), expression);
+        assertTrue(expression.contains("[<E> [<E> Num + Num] \u2022 + Num]"), expression);
+    }
+
+    @Test
+    void reduceReduceConflictsShowEachReadingAndMergedStatesGetTheirOwnInputs() {
+        String plain = warningsOf(grammar(
+                "\"Start Symbol\" = <S>",
+                "<S> ::= <A> | <B>",
+                "<A> ::= 'x'",
+                "<B> ::= 'x'")).get(0);
+        assertTrue(plain.contains("Example input that triggers it:\n    x \u2022 (end of input)"), plain);
+        assertTrue(plain.contains("Reduce by <A> ::= x:\n    [<S> [<A> x]] \u2022"), plain);
+        assertTrue(plain.contains("Reduce by <B> ::= x:\n    [<S> [<B> x]] \u2022"), plain);
+
+        // not LR(1)-free after LALR merges the two states after "e": c and d are each valid for only one context
+        String merged = warningsOf(grammar(
+                "\"Start Symbol\" = <S>",
+                "<S> ::= 'a' <E> 'c' | 'a' <F> 'd' | 'b' <F> 'c' | 'b' <E> 'd'",
+                "<E> ::= 'e'",
+                "<F> ::= 'e'")).get(0);
+        assertTrue(merged.contains("Reduce by <E> ::= e, for the input a e \u2022 c:\n    [<S> a [<E> e] \u2022 c]"), merged);
+        assertTrue(merged.contains("Reduce by <F> ::= e, for the input b e \u2022 c:\n    [<S> b [<F> e] \u2022 c]"), merged);
+    }
+
+    @Test
+    void theReportExplainsConflictsWithTheSameExamples() {
+        CompilerOptions options = CompilerOptions.defaults().withReport(true);
+        String report = new GrammarCompiler(options).compile(DANGLING_ELSE, "t.grm").report().orElseThrow();
+        assertTrue(report.contains("if Id [<Stmt> if Id Id \u2022 else Id]"), report);
+    }
+
+    @Test
     void reduceReduceConflictsAreReported() {
         List<String> warnings = warningsOf(grammar(
                 "\"Start Symbol\" = <S>",

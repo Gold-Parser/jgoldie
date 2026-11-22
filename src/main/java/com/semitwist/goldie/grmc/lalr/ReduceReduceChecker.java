@@ -58,7 +58,8 @@ public final class ReduceReduceChecker {
     }
 
     public static void check(List<LalrState> table, List<Symbol> symbols, IntFunction<String> ruleText,
-                             Diagnostics diagnostics, Token location) {
+                             Diagnostics diagnostics, Token location, LalrAnalysis analysis) {
+        ConflictExplainer explainer = analysis == null ? null : new ConflictExplainer(analysis);
         for (Conflict conflict : find(table)) {
             StringBuilder lookaheads = new StringBuilder();
             conflict.symbols().forEach(id -> lookaheads.append(' ').append(symbols.get(id).name()));
@@ -69,8 +70,9 @@ public final class ReduceReduceChecker {
                     ("Reduce-Reduce conflict:\n"
                             + "  In LALR State #%s\n"
                             + "  When next token is one of:%s\n"
-                            + "  Don't know which rule to reduce:%s\n")
-                            .formatted(conflict.state(), lookaheads, rules));
+                            + "  Don't know which rule to reduce:%s\n%s")
+                            .formatted(conflict.state(), lookaheads, rules, explainer == null ? ""
+                                    : explainer.reduceReduce(conflict.state(), conflict.symbols().get(0))));
         }
     }
 }

@@ -118,9 +118,11 @@ public final class LalrGenerator {
         computeFirstTerminals();
         Conflicts conflicts = new Conflicts();
         deriveLookaheads(states, conflicts);
-        conflicts.report();
+        // The analysis is always built: explaining a conflict with an example needs the items and lookaheads.
+        LalrAnalysis analysis = analysisOf(states, conflicts);
+        conflicts.report(analysis);
         List<LalrState> table = buildTable(states);
-        return new LalrResult(table, 0, collectAnalysis ? Optional.of(analysisOf(states, conflicts)) : Optional.empty());
+        return new LalrResult(table, 0, Optional.of(analysis));
     }
 
     // ---- LR(0) automaton -----------------------------------------------------------------------
@@ -311,7 +313,8 @@ public final class LalrGenerator {
             return list;
         }
 
-        void report() {
+        void report(LalrAnalysis analysis) {
+            ConflictExplainer explainer = new ConflictExplainer(analysis);
             reducingRules.forEach((key, ruleIds) -> {
                 int stateId = (int) (key >> 32);
                 int terminal = (int) (long) key;
@@ -321,8 +324,9 @@ public final class LalrGenerator {
                         ("Shift-Reduce conflict, assuming shift:\n"
                                 + "  In LALR State #%s\n"
                                 + "  Either shift: %s\n"
-                                + "  Or reduce a rule: %s\n")
-                                .formatted(stateId, symbols.get(terminal).name(), rulesText));
+                                + "  Or reduce a rule: %s\n%s")
+                                .formatted(stateId, symbols.get(terminal).name(), rulesText,
+                                        explainer.shiftReduce(stateId, terminal, ruleIds)));
             });
         }
     }

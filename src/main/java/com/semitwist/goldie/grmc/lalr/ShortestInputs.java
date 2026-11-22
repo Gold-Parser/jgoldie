@@ -57,6 +57,11 @@ public final class ShortestInputs {
         return Optional.of(terminals);
     }
 
+    /** The shortest list of terminals (symbol ids) the symbol derives, or null if it derives no string. */
+    public List<Integer> derivation(int symbol) {
+        return shortestDerivations.get(symbol);
+    }
+
     private void computeShortestDerivations() {
         for (Symbol symbol : analysis.symbols()) {
             if (symbol.type() != SymbolType.NON_TERMINAL) {

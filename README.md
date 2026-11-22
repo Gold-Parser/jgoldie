@@ -522,3 +522,23 @@ an error when it is the start symbol), left recursion, direct, indirect or hidde
 table never reduces (`never-reduced`, usually hidden by a conflict). Findings show the grammar's line like compiler
 messages (`--text-diagnostics`, `--json-diagnostics` as for `parse` and `grmc`); `--skip a,b` turns checks off.
 Exit code 0 = nothing found, 1 = findings, 2 = error. The analysis is `GrammarLinter` and works on the tables.
+
+## Conflict examples
+
+`grmc` explains each LALR conflict with an input and the two competing readings, not only the state number
+(`--report` adds the same to its conflict list). The `•` is where the parser is and each `[...]` is one rule applied:
+
+    warning: Shift-Reduce conflict, assuming shift:
+      = note: In LALR State #5
+              Either shift: else
+              Or reduce a rule:
+                <Stmt> ::= if Id <Stmt>
+              Example input that triggers it:
+                if Id if Id Id • else
+              Shift (the parser does this):
+                if Id [<Stmt> if Id Id • else Id]
+              Reduce (ignored):
+                [<Stmt> if Id [<Stmt> if Id Id] • else Id]
+
+The input is searched for (cheapest in tokens) so that each reduction can really be followed by the lookahead. When LALR has
+merged states reached in different contexts, no single input fits every reduction and each one is shown with its own.

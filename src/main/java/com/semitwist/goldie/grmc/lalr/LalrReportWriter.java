@@ -27,6 +27,7 @@ public final class LalrReportWriter {
     private final Language language;
     private final LalrAnalysis analysis;
     private final ShortestInputs shortestInputs;
+    private final ConflictExplainer explainer;
     private final StringBuilder out = new StringBuilder();
 
     /** One conflict, whichever kind: the terminals involved and the rules that could be reduced. */
@@ -36,6 +37,7 @@ public final class LalrReportWriter {
         this.language = language;
         this.analysis = analysis;
         this.shortestInputs = new ShortestInputs(analysis);
+        this.explainer = new ConflictExplainer(analysis);
     }
 
     /**
@@ -124,6 +126,10 @@ public final class LalrReportWriter {
             out.append("  No finite input reaches this state.\n");
         } else {
             out.append("  Shortest input that causes it:\n      ").append(example).append('\n');
+            // an input in which the competing readings can really happen, and the two readings
+            out.append(conflict.shiftReduce()
+                    ? explainer.shiftReduce(conflict.state(), conflict.terminals().get(0), conflict.rules())
+                    : explainer.reduceReduce(conflict.state(), conflict.terminals().get(0)));
         }
         out.append('\n');
     }

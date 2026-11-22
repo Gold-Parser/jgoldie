@@ -132,9 +132,18 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
         sb.append(" --> ").append(d.file()).append('\n');
         if (parts.length > 1) {
             sb.append("  |\n");
+            // the notes keep their indentation relative to the least indented one
+            int common = Integer.MAX_VALUE;
             for (int i = 1; i < parts.length; i++) {
                 String line = parts[i].stripTrailing();
-                sb.append("  = ").append(i == 1 ? "note: " : "      ").append(line.stripLeading()).append('\n');
+                if (!line.isEmpty()) {
+                    common = Math.min(common, line.length() - line.stripLeading().length());
+                }
+            }
+            for (int i = 1; i < parts.length; i++) {
+                String line = parts[i].stripTrailing();
+                String shown = line.isEmpty() ? "" : line.substring(Math.min(common, line.length()));
+                sb.append("  = ").append(i == 1 ? "note: " : "      ").append(shown).append('\n');
             }
         }
         return sb.toString();

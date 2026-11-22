@@ -87,7 +87,7 @@ public final class GrammarCompiler {
                 id -> RuleText.of(tables.symbols(), tables.rules(), id), options.report()).generate());
         timed("Checking for LALR reduce-reduce conflicts", () -> ReduceReduceChecker.check(
                 lalr.table(), tables.symbols(), id -> RuleText.of(tables.symbols(), tables.rules(), id),
-                diagnostics, root));
+                diagnostics, root, lalr.analysis().orElse(null)));
 
         if (diagnostics.hasErrors()) {
             throw failure(diagnostics);
