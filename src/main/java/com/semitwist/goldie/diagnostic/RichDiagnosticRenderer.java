@@ -149,6 +149,11 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
             case UNTERMINATED -> "unterminated";
             case UNEXPECTED_TOKEN -> "unexpected token";
             case GRAMMAR -> "";
+            case UNUSED_TERMINAL -> "never used";
+            case UNREACHABLE_NONTERMINAL -> "unreachable";
+            case NON_PRODUCTIVE_NONTERMINAL -> "derives nothing";
+            case LEFT_RECURSION -> "left-recursive";
+            case UNREDUCED_RULE -> "never reduced";
         };
         Diagnostic.Suggestion s = d.suggestion();
         boolean insertAway = s != null && s.action() == Diagnostic.Suggestion.Action.INSERT

@@ -22,6 +22,7 @@ java -jar target/goldie-*.jar parse lang/valid_sample2.calc -p
 java -jar target/goldie-*.jar dumpcgt lang/calc.cgt
 java -jar target/goldie-*.jar inspect-cgt lang/calc.cgt          # every record as a tree
 java -jar target/goldie-*.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
+java -jar target/goldie-*.jar lint lang/calc.grm                 # likely mistakes in a grammar
 echo "(1+2)*3" | java -jar target/goldie-*.jar calc
 java -jar target/goldie-*.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
 ```
@@ -511,3 +512,13 @@ ParseResult parsed = engine.parse(lexed.withTokens(tokens));
 
 `grmc` rejects a name that is also given a pattern; in the compiled table a virtual terminal is an ordinary terminal that no DFA
 state accepts, and `cgt2grm` rebuilds the `"Virtual Terminals"` parameter from exactly those.
+
+## lint
+
+`goldie lint grammar.grm` (or a compiled `.cgt`) warns about likely mistakes: terminals no rule uses (`unused-terminal`),
+non-terminals that cannot be reached from the start symbol (`unreachable`) or that derive no sentence (`non-productive`;
+an error when it is the start symbol), left recursion, direct, indirect or hidden behind something that can be empty
+(`left-recursion`; direct left recursion is normal for LALR, so `--skip left-recursion` silences it), and rules the parser
+table never reduces (`never-reduced`, usually hidden by a conflict). Findings show the grammar's line like compiler
+messages (`--text-diagnostics`, `--json-diagnostics` as for `parse` and `grmc`); `--skip a,b` turns checks off.
+Exit code 0 = nothing found, 1 = findings, 2 = error. The analysis is `GrammarLinter` and works on the tables.

@@ -47,7 +47,17 @@ public record Diagnostic(
         /** The input ended inside something unfinished, such as a block comment. */
         UNTERMINATED("unterminated"),
         /** A problem the grammar compiler found in a grammar that is syntactically correct. */
-        GRAMMAR("grammar");
+        GRAMMAR("grammar"),
+        /** A terminal that no rule uses (lint). */
+        UNUSED_TERMINAL("unused-terminal"),
+        /** A non-terminal that cannot be reached from the start symbol (lint). */
+        UNREACHABLE_NONTERMINAL("unreachable-nonterminal"),
+        /** A non-terminal that derives no sentence of terminals (lint). */
+        NON_PRODUCTIVE_NONTERMINAL("non-productive-nonterminal"),
+        /** A non-terminal that can derive itself as its own first symbol (lint). */
+        LEFT_RECURSION("left-recursion"),
+        /** A rule the parser table never reduces (lint). */
+        UNREDUCED_RULE("unreduced-rule");
 
         private final String code;
 
