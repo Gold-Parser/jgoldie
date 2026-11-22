@@ -18,15 +18,15 @@ See `gold-meta-language.grm`
 
 ### Line Comments
 
-|   |           |
-|---|-----------|
-| ! | *Comment* |
+```
+!Comment   
+```
 
 ### Block Comments
 
-|    |            |     |
-|----|------------|-----|
-| !* | *Comments* | \*! |
+```
+!* Comments *!
+```
 
 ## Details
 

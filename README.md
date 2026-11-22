@@ -22,6 +22,7 @@ java -jar target/goldie-*.jar parse lang/valid_sample2.calc -p
 java -jar target/goldie-*.jar dumpcgt lang/calc.cgt
 java -jar target/goldie-*.jar inspect-cgt lang/calc.cgt          # every record as a tree
 java -jar target/goldie-*.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
+java -jar target/goldie-*.jar lex lang/calc.grm --text "1 + 2"      # list tokens with positions, no parsing
 java -jar target/goldie-*.jar lint lang/calc.grm                 # likely mistakes in a grammar
 echo "(1+2)*3" | java -jar target/goldie-*.jar calc
 java -jar target/goldie-*.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
@@ -533,6 +534,14 @@ an error when it is the start symbol), left recursion, direct, indirect or hidde
 table never reduces (`never-reduced`, usually hidden by a conflict). Findings show the grammar's line like compiler
 messages (`--text-diagnostics`, `--json-diagnostics` as for `parse` and `grmc`); `--skip a,b` turns checks off.
 Exit code 0 = nothing found, 1 = findings, 2 = error. The analysis is `GrammarLinter` and works on the tables.
+
+## lex
+
+`goldie lex lang/calc.grm [source-file]` lists the tokens the lexer finds, without parsing, to debug terminal patterns: one line per token
+with its position (`line:col-line:col`, end exclusive), its offsets (`[start,end)`), the accepting terminal and the text. Whitespace,
+comments and unrecognised text show their kind (`Whitespace (Whitespace)`, `Error (Error)`). The language can be a `.grm` (compiled on the fly)
+or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unescaped) or standard input. `-s` hides whitespace and comments,
+`--errors-only` shows just what could not be tokenized, `--no-eof` drops the EOF token. Exit code 1 if there were lexical errors.
 
 ## Conflict examples
 
