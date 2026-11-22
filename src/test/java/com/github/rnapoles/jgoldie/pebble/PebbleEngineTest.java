@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
+import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
 import com.github.rnapoles.jgoldie.template.IdCase;
 import com.github.rnapoles.jgoldie.template.IdentifierGenerator;
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /** Renders templates with the real Pebble engine. */
 class PebbleEngineTest {
-    private final Language calc = new CgtLanguageLoader().load(Path.of("lang", "calc.cgt"));
+    private final Language calc = new GrammarCompiler().compileFile(Path.of("lang", "calc.grm")).language();
     private final PebbleCodeGenerator generator = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n"));
 
     private String render(String template) {
@@ -65,7 +65,7 @@ class PebbleEngineTest {
         assertEquals("AddExp addExp add-exp ADD-EXP", render("{{ symbols[10].name | PascalCase }} {{ symbols[10].name | CamelCase }} "
                 + "{{ symbols[10].name | KebabCase }} {{ symbols[10].name | KebabUpperCase }}"));
         assertEquals("ADDEXP", render("{{ symbols[10].name | PascalCase | Uppercase }}"));
-        assertEquals("Lparen Plus", render("{{ symbols[3].name | PascalCase }} {{ symbols[6].name | PascalCase }}"));
+        assertEquals("Lparen Plus", render("{{ symbols[4].name | PascalCase }} {{ symbols[8].name | PascalCase }}"));
     }
 
     @Test
@@ -79,7 +79,7 @@ class PebbleEngineTest {
     @Test
     void identifiersFunction() {
         assertEquals("SYMBOL_LPAREN RULE_ADD_EXP_PLUS",
-                render("{% set ids = identifiers('Uppercase', '_', 'Symbol', 'Rule') %}{{ ids.symbols[3] }} {{ ids.rules[0] }}"));
+                render("{% set ids = identifiers('Uppercase', '_', 'Symbol', 'Rule') %}{{ ids.symbols[4] }} {{ ids.rules[0] }}"));
 
         // Padded identifiers are as wide as the longest identifier of their table.
         Identifiers expected = IdentifierGenerator.generate(calc, new IdentifierSettings(IdCase.LOWER, ".", "S", "r"));
@@ -110,7 +110,7 @@ class PebbleEngineTest {
         PebbleCodeGenerator upper = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n")
                 .withIdentifiers(new IdentifierSettings(IdCase.UPPER, "_", "SYM", "R")));
         assertEquals("SYM_LPAREN R_ADD_EXP_PLUS",
-                upper.generate(PebbleTemplateSource.parse("{{ symbols[3].id }} {{ rules[0].id }}", "t"), calc));
+                upper.generate(PebbleTemplateSource.parse("{{ symbols[4].id }} {{ rules[0].id }}", "t"), calc));
     }
 
     @Test

@@ -15,7 +15,9 @@ final class Fixtures {
     }
 
     static Language calc() {
-        return cgt("calc");
+        // Compiled from the grammar, not read from lang/calc.cgt: .cgt files are git-ignored build output, so a stale
+        // one (symbols in another order) must not break tests that look at symbol and state numbers.
+        return new com.github.rnapoles.jgoldie.grmc.GrammarCompiler().compileFile(Path.of("lang", "calc.grm")).language();
     }
 
     static Path template(String name) {

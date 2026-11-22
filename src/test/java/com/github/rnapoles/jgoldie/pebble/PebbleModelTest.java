@@ -3,7 +3,7 @@ package com.github.rnapoles.jgoldie.pebble;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
+import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
 import com.github.rnapoles.jgoldie.template.IdCase;
 import com.github.rnapoles.jgoldie.template.IdentifierSettings;
@@ -13,7 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class PebbleModelTest {
-    private final Language calc = new CgtLanguageLoader().load(Path.of("lang", "calc.cgt"));
+    private final Language calc = new GrammarCompiler().compileFile(Path.of("lang", "calc.grm")).language();
     private final Map<String, Object> model = PebbleModel.build(calc, null, IdentifierSettings.defaults());
 
     @SuppressWarnings("unchecked")
@@ -43,16 +43,16 @@ class PebbleModelTest {
         List<Object> symbols = list(model.get("symbols"));
         assertEquals(14, symbols.size());
 
-        Map<String, Object> minus = map(symbols.get(3));
-        assertEquals(3, minus.get("index"));
-        assertEquals(" 3", minus.get("indexPadded"));
-        assertEquals(1, minus.get("kind"));
-        assertEquals("Terminal", minus.get("kindName"));
-        assertEquals("(", minus.get("name"));
-        assertEquals("'('", minus.get("description"));
-        assertEquals("&apos;(&apos;", minus.get("descriptionXml"));
-        assertEquals("Symbol_Lparen", minus.get("id"));
-        assertEquals(List.of("LParen"), minus.get("words"));
+        Map<String, Object> lparen = map(symbols.get(4));
+        assertEquals(4, lparen.get("index"));
+        assertEquals(" 4", lparen.get("indexPadded"));
+        assertEquals(1, lparen.get("kind"));
+        assertEquals("Terminal", lparen.get("kindName"));
+        assertEquals("(", lparen.get("name"));
+        assertEquals("'('", lparen.get("description"));
+        assertEquals("&apos;(&apos;", lparen.get("descriptionXml"));
+        assertEquals("Symbol_Lparen", lparen.get("id"));
+        assertEquals(List.of("LParen"), lparen.get("words"));
 
         Map<String, Object> addExp = map(symbols.get(10));
         assertEquals("Add Exp", addExp.get("name"));
@@ -84,7 +84,7 @@ class PebbleModelTest {
         assertEquals(10, first.get("nonterminalIndex"));
         assertEquals("Add Exp", first.get("nonterminal"));
         assertEquals(3, first.get("symbolCount"));
-        assertEquals(List.of(10, 6, 11), first.get("symbolIndices"));
+        assertEquals(List.of(10, 8, 11), first.get("symbolIndices"));
         assertEquals("<Add Exp> ::= <Add Exp> '+' <Mult Exp>", first.get("description"));
         assertEquals("Rule_Add_Exp_Plus", first.get("id"));
         assertEquals(List.of("Add", "Exp", "Plus"), first.get("words"));
@@ -116,7 +116,7 @@ class PebbleModelTest {
         Map<String, Object> lalr = map(model.get("lalr"));
         assertEquals(19, list(lalr.get("states")).size());
         Map<String, Object> firstAction = map(list(map(list(lalr.get("states")).get(0)).get("actions")).get(0));
-        assertEquals(Map.of("action", 1, "actionName", "Shift", "symbolIndex", 3, "value", 1), firstAction);
+        assertEquals(Map.of("action", 3, "actionName", "Goto", "symbolIndex", 10, "value", 4), firstAction);
         assertTrue(list(lalr.get("states")).stream().anyMatch(s -> list(map(s).get("actions")).stream()
                 .anyMatch(a -> "Accept".equals(map(a).get("actionName")))));
     }
@@ -138,7 +138,7 @@ class PebbleModelTest {
     void identifierSettingsDecideTheIds() {
         IdentifierSettings upper = new IdentifierSettings(IdCase.UPPER, "-", "S", "R");
         Map<String, Object> custom = PebbleModel.build(calc, null, upper);
-        assertEquals("S-LPAREN", map(list(custom.get("symbols")).get(3)).get("id"));
+        assertEquals("S-LPAREN", map(list(custom.get("symbols")).get(4)).get("id"));
         assertEquals("R-ADD-EXP-PLUS", map(list(custom.get("rules")).get(0)).get("id"));
     }
 

@@ -99,8 +99,8 @@ class PebbleCommandTest {
         inTempDir(dir -> {
             Path template = dir.resolve("c.peb");
             Path out = dir.resolve("out.txt");
-            Files.writeString(template, "{{ symbols[3].id }} {{ rules[0].id }}");
-            Outcome o = run("pebble", template.toString(), "lang/calc.cgt", "-o", out.toString(), "--id-case", "Uppercase",
+            Files.writeString(template, "{{ symbols[4].id }} {{ rules[0].id }}");
+            Outcome o = run("pebble", template.toString(), "lang/calc.grm", "-o", out.toString(), "--id-case", "Uppercase",
                     "--id-separator", "-", "--symbol-prefix", "S", "--rule-prefix", "R");
             assertEquals(0, o.code(), o.err());
             assertEquals("S-LPAREN R-ADD-EXP-PLUS", Files.readString(out));
