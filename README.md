@@ -37,7 +37,7 @@ CgtWriter.save(language, Path.of("calc.cgt"));      // optional: write a .cgt fo
 ```
 
 ```
-java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot also available
+java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot, --dot-tree also available
 ```
 
 Tools look for languages in `./lang` (override with `--lang-dir` or `-Dgoldie.lang.dir=...`).
@@ -534,6 +534,14 @@ an error when it is the start symbol), left recursion, direct, indirect or hidde
 table never reduces (`never-reduced`, usually hidden by a conflict). Findings show the grammar's line like compiler
 messages (`--text-diagnostics`, `--json-diagnostics` as for `parse` and `grmc`); `--skip a,b` turns checks off.
 Exit code 0 = nothing found, 1 = findings, 2 = error. The analysis is `GrammarLinter` and works on the tables.
+
+## Graphviz output (`grmc --dot`, `--dot-tree`)
+
+`goldie grmc g.grm --dot` writes `g.cgt.nfa.dot` and `g.cgt.dfa.dot` (the lexer; the DFA's start state has an arrow from nowhere and accepting
+states are named after their terminal) and `g.cgt.lalr.dot`, the LALR state graph: circles for states, solid edges for shifts, dashed edges for gotos,
+and red boxes for the rules that get reduced, reached by edges labelled with the lookahead terminals (long lists are cut after 8). `--dot-tree sample`
+parses a sample with the compiled grammar and writes `g.cgt.tree.dot`, its parse tree (ellipses for rules, grey boxes for tokens with their text); the
+grammar is saved even if the sample fails to parse (exit code 1). Render with `dot -Tsvg g.cgt.lalr.dot -o lalr.svg`. The generators are `DotWriter.lalr` and `DotWriter.parseTree`.
 
 ## lex
 

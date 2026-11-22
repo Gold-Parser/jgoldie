@@ -1,5 +1,6 @@
 package com.github.rnapoles.jgoldie.tools;
 
+import com.github.rnapoles.jgoldie.GoldEngine;
 import com.github.rnapoles.jgoldie.GoldieInfo;
 import com.github.rnapoles.jgoldie.cgt.CgtWriter;
 import com.github.rnapoles.jgoldie.diagnostic.Diagnostic;
@@ -9,6 +10,7 @@ import com.github.rnapoles.jgoldie.exception.GoldieException;
 import com.github.rnapoles.jgoldie.io.SourceReader;
 import com.github.rnapoles.jgoldie.grmc.CompilationResult;
 import com.github.rnapoles.jgoldie.grmc.CompilerOptions;
+import com.github.rnapoles.jgoldie.grmc.DotWriter;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompileException;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
@@ -40,7 +42,13 @@ public final class GrmcCommand implements Command {
                                     the same (including where it reports errors) with a smaller table.
               --report              Write a report of the LALR states, their items and actions, and an explanation
                                     of every conflict with a shortest input that causes it, to '<output>.report.txt'
-              --dot                 Output lexer's NFA and DFA to Graphviz DOT format
+              --dot                 Write Graphviz DOT diagrams: the lexer's NFA ('<output>.nfa.dot') and DFA
+                                    ('<output>.dfa.dot', start state marked, accepting states named by their
+                                    terminal) and the LALR state graph ('<output>.lalr.dot': shift and goto
+                                    edges, reduce rules in boxes with their lookaheads)
+              --dot-tree <file>     Parse this sample source with the compiled grammar and write its parse tree
+                                    as DOT to '<output>.tree.dot'. The grammar is still saved; the exit code
+                                    is 1 if the sample does not lex or parse.
 
             By default only the number of problems is shown ("0 Error(s), 5 Warning(s)"). To see them
             (all syntax errors are reported rather than the first only, then undefined or unused symbols,
@@ -65,7 +73,7 @@ public final class GrmcCommand implements Command {
         try {
             options = new Options().flag("help", null).value("out", "-o").flag("verbose", "-v")
                     .flag("silent", "-s").flag("rich-diagnostics", null)
-                    .flag("gold", null).flag("minimize", null).flag("report", null).flag("dot", null)
+                    .flag("gold", null).flag("minimize", null).flag("report", null).flag("dot", null).value("dot-tree", null)
                     .flag("text-diagnostics", null).flag("json-diagnostics", null).value("max-expected", null)
                     .parse(args);
         } catch (Options.UsageException e) {
@@ -112,6 +120,7 @@ public final class GrmcCommand implements Command {
         Path cgt = Path.of(options.get("out", defaultOutputName(grammar)));
         boolean verbose = options.isSet("verbose");
         boolean dot = options.isSet("dot");
+        Path treeSample = options.isSet("dot-tree") ? Path.of(options.get("dot-tree", "")) : null;
 
         CompilerOptions compilerOptions = CompilerOptions.defaults()
                 .withGoldCompatibility(options.isSet("gold"))
@@ -155,9 +164,15 @@ public final class GrmcCommand implements Command {
             if (dot) {
                 writeDot(Path.of(cgt + ".nfa.dot"), result.debug().orElseThrow().nfaDot(), out);
                 writeDot(Path.of(cgt + ".dfa.dot"), result.debug().orElseThrow().dfaDot(), out);
+                writeDot(Path.of(cgt + ".lalr.dot"), DotWriter.lalr(result.language()), out);
             }
             out.printf("Saving CGT to '%s'%n", cgt);
             CgtWriter.save(result.language(), cgt);
+            if (treeSample != null) {
+                var parsed = GoldEngine.of(result.language())
+                        .parse(SourceReader.readFile(treeSample), treeSample.toString());
+                writeDot(Path.of(cgt + ".tree.dot"), DotWriter.parseTree(result.language(), parsed.root()), out);
+            }
             if (verbose) {
                 out.println("Total time: " + (System.nanoTime() - start) / 1_000_000 + "ms");
             }

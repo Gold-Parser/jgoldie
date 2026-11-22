@@ -93,7 +93,7 @@ public final class GrammarCompiler {
         Language language = assemble(model, tables, dfa, lalr, filename);
         Optional<CompilationResult.DebugInfo> debug = options.keepDebugInfo()
                 ? Optional.of(new CompilationResult.DebugInfo(
-                        DotWriter.nfa(dfa.nfaStates()), DotWriter.dfa(dfa.table(), dfa.charSets(), id -> tables.symbols().get(id).name())))
+                        DotWriter.nfa(dfa.nfaStates()), DotWriter.dfa(dfa.table(), dfa.charSets(), id -> tables.symbols().get(id).name(), language.initialDfaState())))
                 : Optional.empty();
         Optional<String> report = options.report()
                 ? Optional.of(LalrReportWriter.write(language, lalr.analysis().orElseThrow()))
