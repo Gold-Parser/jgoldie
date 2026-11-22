@@ -353,16 +353,22 @@ On the command line, `goldie parse` reports every error (one line each on stderr
 
 ### grmc
 
-`grmc` reports problems in a grammar the same way: every syntax error in the `.grm` is listed (not only the first), each with
-the grammar line, underlines and the tokens that would have been accepted. Later checks (undefined or unused symbols,
-conflicts) use the same format; messages that span the whole grammar, such as conflicts, are shown without an excerpt.
-Errors go to stderr and warnings to stdout.
+By default `grmc` prints only the number of problems, the hint about `--report` when there are conflicts, and
+the name of the saved file:
 
-    grmc my.grm                      # rich output (default)
+    0 Error(s), 5 Warning(s)
+    Run again with --report for an explanation of the conflicts.
+    Saving CGT to 'test-conflicts.cgt'
+
+To see the problems, ask for them: every syntax error in the `.grm` is listed (not only the first), with the tokens
+that would have been accepted, followed by the later checks (undefined or unused symbols, conflicts). Messages that
+span the whole grammar, such as conflicts, are shown without an excerpt. Errors go to stderr and warnings to stdout.
+
+    grmc my.grm --rich-diagnostics   # source line and underlines, like a compiler
     grmc my.grm --text-diagnostics   # file(line:col): message, one per line
     grmc my.grm --json-diagnostics   # one JSON document on stdout, nothing else
     grmc my.grm --max-expected 0     # name every expected token
-
+    grmc my.grm -s                   # silent: print nothing, the exit code tells
 
 ## Error messages, LALR reports, and more code generation
 

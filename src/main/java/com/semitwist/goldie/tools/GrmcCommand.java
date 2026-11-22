@@ -33,6 +33,8 @@ public final class GrmcCommand implements Command {
               --help, /?            Displays this help screen
               -o, --out <filename>  Output filename (default: '<grammar file w/o path or extension>.cgt')
               -v, --verbose         Verbose, displays progress and timings for each step
+              -s, --silent          Silent or quiet mode: prints nothing on success or on problems in the
+                                    grammar (the exit code tells); not with -v or the diagnostics options
               --gold                Imitate GOLD's output as closely as possible
               --minimize            Merge lexer DFA states that cannot be told apart. The lexer behaves exactly
                                     the same (including where it reports errors) with a smaller table.
@@ -40,9 +42,10 @@ public final class GrmcCommand implements Command {
                                     of every conflict with a shortest input that causes it, to '<output>.report.txt'
               --dot                 Output lexer's NFA and DFA to Graphviz DOT format
 
-            Problems in the grammar (syntax errors, of which all are reported rather than the first only,
-            then undefined or unused symbols, conflicts and so on) are shown like a compiler does, with
-            the line of the grammar and underlines; syntax errors list what would have been accepted.
+            By default only the number of problems is shown ("0 Error(s), 5 Warning(s)"). To see them
+            (all syntax errors are reported rather than the first only, then undefined or unused symbols,
+            conflicts and so on; syntax errors list what would have been accepted), choose one of:
+              --rich-diagnostics    Each error or warning with the source line and underlines, like a compiler
               --text-diagnostics    One plain line per problem: file(line:column): message
               --json-diagnostics    Print all problems as one JSON document on stdout (for editors and
                                     language servers); nothing else is printed on stdout in this mode
@@ -61,6 +64,7 @@ public final class GrmcCommand implements Command {
         Options options;
         try {
             options = new Options().flag("help", null).value("out", "-o").flag("verbose", "-v")
+                    .flag("silent", "-s").flag("rich-diagnostics", null)
                     .flag("gold", null).flag("minimize", null).flag("report", null).flag("dot", null)
                     .flag("text-diagnostics", null).flag("json-diagnostics", null).value("max-expected", null)
                     .parse(args);
@@ -76,8 +80,14 @@ public final class GrmcCommand implements Command {
                     ? "Must specify a grammar file." : "Must specify only one grammar file.");
         }
 
-        if (options.isSet("text-diagnostics") && options.isSet("json-diagnostics")) {
-            return usageError(err, "Choose one of --text-diagnostics and --json-diagnostics.");
+        int chosen = (options.isSet("text-diagnostics") ? 1 : 0) + (options.isSet("json-diagnostics") ? 1 : 0)
+                + (options.isSet("rich-diagnostics") ? 1 : 0);
+        if (chosen > 1) {
+            return usageError(err, "Choose one of --rich-diagnostics, --text-diagnostics and --json-diagnostics.");
+        }
+        if (options.isSet("silent") && (options.isSet("verbose") || options.isSet("text-diagnostics")
+                || options.isSet("rich-diagnostics"))) {
+            return usageError(err, "--silent cannot be combined with --verbose, --rich-diagnostics or --text-diagnostics.");
         }
         int maxExpected;
         try {
@@ -89,10 +99,12 @@ public final class GrmcCommand implements Command {
             return usageError(err, "--max-expected must not be negative.");
         }
         Mode mode = options.isSet("json-diagnostics") ? Mode.JSON
-                : options.isSet("text-diagnostics") ? Mode.TEXT : Mode.RICH;
-        // In JSON mode stdout carries only the JSON.
+                : options.isSet("rich-diagnostics") ? Mode.RICH
+                : options.isSet("text-diagnostics") ? Mode.TEXT
+                : options.isSet("silent") ? Mode.SILENT : Mode.SIMPLE;
+        // In JSON mode stdout carries only the JSON; in silent mode nothing is printed.
         PrintStream stdout = out;
-        if (mode == Mode.JSON) {
+        if (mode == Mode.JSON || mode == Mode.SILENT) {
             out = new PrintStream(java.io.OutputStream.nullOutputStream());
         }
 
@@ -115,11 +127,13 @@ public final class GrmcCommand implements Command {
             if (mode == Mode.JSON) {
                 stdout.print(new JsonDiagnosticRenderer().render(result.diagnostics().reports()));
             } else if (result.diagnostics().all().size() > 0) {
-                if (mode == Mode.TEXT) {
-                    out.println(result.diagnostics().summary());
-                } else {
-                    out.print(rich(text, maxExpected).render(result.diagnostics().reports()));
-                    out.println(counts(result.diagnostics().reports()));
+                switch (mode) {
+                    case TEXT -> out.println(result.diagnostics().summary());
+                    case RICH -> {
+                        out.print(rich(text, maxExpected).render(result.diagnostics().reports()));
+                        out.println(counts(result.diagnostics().reports()));
+                    }
+                    default -> out.println(counts(result.diagnostics().reports()));
                 }
                 if (!options.isSet("report") && hasConflicts(result)) {
                     out.println("Run again with --report for an explanation of the conflicts.");
@@ -156,6 +170,11 @@ public final class GrmcCommand implements Command {
                     err.println(counts(e.reports()));
                 }
                 case TEXT -> err.println(e.getMessage());
+                case SIMPLE -> {
+                    err.println(counts(e.reports()));
+                    err.println("Run again with --rich-diagnostics or --text-diagnostics to see them.");
+                }
+                case SILENT -> { }
             }
             return 1;
         } catch (GoldieException | IOException e) {
@@ -164,7 +183,7 @@ public final class GrmcCommand implements Command {
         }
     }
 
-    private enum Mode { RICH, TEXT, JSON }
+    private enum Mode { SILENT, SIMPLE, RICH, TEXT, JSON }
 
     private static RichDiagnosticRenderer rich(String source, int maxExpected) {
         return new RichDiagnosticRenderer(source, maxExpected).withoutSummary();

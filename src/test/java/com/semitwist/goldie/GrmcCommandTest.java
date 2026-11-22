@@ -81,7 +81,7 @@ class GrmcCommandTest {
     void warningsAreShownButDoNotFail() throws Exception {
         Path dir = Files.createTempDirectory("goldie-grmc");
         try {
-            Outcome o = run("grmc", "lang/test-conflicts.grm", "-o", dir.resolve("t.cgt").toString());
+            Outcome o = run("grmc", "lang/test-conflicts.grm", "--rich-diagnostics", "-o", dir.resolve("t.cgt").toString());
             assertEquals(0, o.code(), o.err());
             assertTrue(o.out().contains("Shift-Reduce conflict"), o.out());
             assertTrue(o.out().contains("0 Error(s), 5 Warning(s)"), o.out());
@@ -97,7 +97,7 @@ class GrmcCommandTest {
             Path bad = dir.resolve("bad.grm");
             Files.writeString(bad, "\"Start Symbol\" = <S>\n<S> ::= <Missing>\n");
             Path cgt = dir.resolve("bad.cgt");
-            Outcome o = run("grmc", bad.toString(), "-o", cgt.toString());
+            Outcome o = run("grmc", bad.toString(), "--text-diagnostics", "-o", cgt.toString());
             assertEquals(1, o.code());
             assertTrue(o.err().contains("never defined"), o.err());
             assertFalse(Files.exists(cgt));
@@ -197,7 +197,7 @@ class GrmcCommandTest {
         try {
             Path g = dir.resolve("bad.grm");
             Files.writeString(g, BAD_GRAMMAR);
-            Outcome o = run("grmc", g.toString(), "-o", dir.resolve("b.cgt").toString());
+            Outcome o = run("grmc", g.toString(), "--rich-diagnostics", "-o", dir.resolve("b.cgt").toString());
             assertEquals(1, o.code());
             assertTrue(o.err().contains("error: expected"), o.err());
             assertTrue(o.err().contains("Id = {Letter}+ ="), o.err());
@@ -260,7 +260,7 @@ class GrmcCommandTest {
     void conflictWarningsAreRenderedWithoutAnExcerptAndCounted() throws Exception {
         Path dir = Files.createTempDirectory("goldie-grmc");
         try {
-            Outcome o = run("grmc", "lang/test-conflicts.grm", "-o", dir.resolve("c.cgt").toString());
+            Outcome o = run("grmc", "lang/test-conflicts.grm", "--rich-diagnostics", "-o", dir.resolve("c.cgt").toString());
             assertEquals(0, o.code(), o.err());
             assertTrue(o.out().contains("0 Error(s), 5 Warning(s)"), o.out());
             assertTrue(o.out().contains("warning"), o.out());
@@ -274,5 +274,72 @@ class GrmcCommandTest {
         Outcome o = run("grmc", "lang/calc.grm", "--json-diagnostics", "--text-diagnostics");
         assertTrue(o.code() != 0);
         assertTrue(o.err().contains("Choose one"), o.err());
+    }
+
+    @Test
+    void theDefaultModeShowsOnlyTheCountsTheHintAndTheSavedFile() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path cgt = dir.resolve("t.cgt");
+            Outcome o = run("grmc", "lang/test-conflicts.grm", "-o", cgt.toString());
+            assertEquals(0, o.code(), o.err());
+            assertEquals("0 Error(s), 5 Warning(s)\n"
+                    + "Run again with --report for an explanation of the conflicts.\n"
+                    + "Saving CGT to '" + cgt + "'\n", o.out().replace("\r\n", "\n"));
+            assertEquals("", o.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void theDefaultModeCountsSyntaxErrorsAndPointsToTheDiagnosticOptions() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path g = dir.resolve("bad.grm");
+            Files.writeString(g, BAD_GRAMMAR);
+            Outcome o = run("grmc", g.toString());
+            assertEquals(1, o.code());
+            assertEquals("", o.out());
+            assertTrue(o.err().contains("2 Error(s), 0 Warning(s)"), o.err());
+            assertTrue(o.err().contains("--rich-diagnostics"), o.err());
+            assertFalse(o.err().contains("^"), o.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void silentModePrintsNothingButStillSetsTheExitCodeAndWritesTheFile() throws Exception {
+        Path dir = Files.createTempDirectory("goldie-grmc");
+        try {
+            Path cgt = dir.resolve("t.cgt");
+            Outcome ok = run("grmc", "lang/test-conflicts.grm", "-s", "-o", cgt.toString());
+            assertEquals(0, ok.code());
+            assertEquals("", ok.out());
+            assertEquals("", ok.err());
+            assertTrue(Files.exists(cgt));
+
+            Path g = dir.resolve("bad.grm");
+            Files.writeString(g, BAD_GRAMMAR);
+            Outcome bad = run("grmc", g.toString(), "--silent");
+            assertEquals(1, bad.code());
+            assertEquals("", bad.out());
+            assertEquals("", bad.err());
+        } finally {
+            deleteRecursively(dir);
+        }
+    }
+
+    @Test
+    void silentCannotBeCombinedWithVerboseOrTheTextAndRichOptions() {
+        for (String other : List.of("-v", "--rich-diagnostics", "--text-diagnostics")) {
+            Outcome o = run("grmc", "lang/calc.grm", "-s", other);
+            assertEquals(1, o.code(), other);
+            assertTrue(o.err().contains("--silent cannot be combined"), o.err());
+        }
+        Outcome two = run("grmc", "lang/calc.grm", "--rich-diagnostics", "--text-diagnostics");
+        assertEquals(1, two.code());
+        assertTrue(two.err().contains("Choose one"), two.err());
     }
 }
