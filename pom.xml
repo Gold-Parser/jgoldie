@@ -4,11 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.semitwist</groupId>
+  <groupId>com.github.rnapoles</groupId>
   <artifactId>goldie</artifactId>
-  <version>0.9.0-SNAPSHOT</version>
+  <version>1.0</version>
   <packaging>jar</packaging>
-  <name>Goldie</name>
+  <name>JGoldie</name>
   <description>GOLD Parser engine for Java: loads compiled .cgt grammars, lexes and parses source text.</description>
 
   <properties>
@@ -58,7 +58,7 @@
         <configuration>
           <archive>
             <manifest>
-              <mainClass>com.semitwist.goldie.tools.GoldieCli</mainClass>
+              <mainClass>com.github.rnapoles.jgoldie.tools.GoldieCli</mainClass>
               <addClasspath>true</addClasspath>
               <classpathPrefix>lib/</classpathPrefix>
             </manifest>

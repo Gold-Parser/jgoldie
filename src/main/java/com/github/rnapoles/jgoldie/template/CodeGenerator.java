@@ -1,0 +1,67 @@
+package com.github.rnapoles.jgoldie.template;
+
+import com.github.rnapoles.jgoldie.exception.GoldieException;
+import com.github.rnapoles.jgoldie.model.Language;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+
+/**
+ * Generates source code (a "skeleton program") by expanding a {@link ProgramTemplate} with the tables of a
+ * compiled {@link Language}: constants for every symbol and rule, case statements, or the complete parse tables.
+ * Instances are immutable and thread-safe.
+ *
+ * <pre>{@code
+ * Language language = new CgtLanguageLoader().load(Path.of("calc.cgt"));
+ * ProgramTemplate template = ProgramTemplate.load(Path.of("templates/C-Sharp_-_Calitha.pgt"));
+ * new CodeGenerator().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
+ * }</pre>
+ */
+public final class CodeGenerator {
+    private final GeneratorOptions options;
+
+    public CodeGenerator() {
+        this(GeneratorOptions.defaults());
+    }
+
+    public CodeGenerator(GeneratorOptions options) {
+        this.options = Objects.requireNonNull(options, "options");
+    }
+
+    /** Expands the template. The output-file variables ({@code %OutputFile%}...) are empty. */
+    public String generate(ProgramTemplate template, Language language) {
+        return generate(template, language, null);
+    }
+
+    /**
+     * Expands the template as if it were being saved as {@code outputFile}, which only determines the values of
+     * {@code %OutputFile%}, {@code %OutputFileBase%}, {@code %OutputFilePath%} and {@code %OutputPath%}.
+     * Nothing is written.
+     */
+    public String generate(ProgramTemplate template, Language language, Path outputFile) {
+        Objects.requireNonNull(template, "template");
+        Objects.requireNonNull(language, "language");
+        return new TemplateRenderer(language, options.lineSeparator(), outputFile).render(template);
+    }
+
+    /**
+     * Expands the template and writes the result to {@code outputFile} (creating missing folders).
+     *
+     * @return {@code outputFile}
+     * @throws GoldieException if the file cannot be written
+     */
+    public Path generateToFile(ProgramTemplate template, Language language, Path outputFile) {
+        String code = generate(template, language, outputFile);
+        try {
+            Path folder = outputFile.getParent();
+            if (folder != null) {
+                Files.createDirectories(folder);
+            }
+            Files.write(outputFile, code.getBytes(options.charset()));
+        } catch (IOException e) {
+            throw new GoldieException("Cannot write '%s': %s".formatted(outputFile, e.getMessage()), e);
+        }
+        return outputFile;
+    }
+}

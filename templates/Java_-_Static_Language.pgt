@@ -31,18 +31,18 @@ That allows grammars with several thousand states.
 // About   : %About.Java%
 ##END-PARAMETERS
 
-import com.semitwist.goldie.GoldEngine;
-import com.semitwist.goldie.ParseResult;
-import com.semitwist.goldie.model.CharSet;
-import com.semitwist.goldie.model.DfaEdge;
-import com.semitwist.goldie.model.DfaState;
-import com.semitwist.goldie.model.LalrAction;
-import com.semitwist.goldie.model.LalrActionType;
-import com.semitwist.goldie.model.LalrState;
-import com.semitwist.goldie.model.Language;
-import com.semitwist.goldie.model.Rule;
-import com.semitwist.goldie.model.Symbol;
-import com.semitwist.goldie.model.SymbolType;
+import com.github.rnapoles.jgoldie.GoldEngine;
+import com.github.rnapoles.jgoldie.ParseResult;
+import com.github.rnapoles.jgoldie.model.CharSet;
+import com.github.rnapoles.jgoldie.model.DfaEdge;
+import com.github.rnapoles.jgoldie.model.DfaState;
+import com.github.rnapoles.jgoldie.model.LalrAction;
+import com.github.rnapoles.jgoldie.model.LalrActionType;
+import com.github.rnapoles.jgoldie.model.LalrState;
+import com.github.rnapoles.jgoldie.model.Language;
+import com.github.rnapoles.jgoldie.model.Rule;
+import com.github.rnapoles.jgoldie.model.Symbol;
+import com.github.rnapoles.jgoldie.model.SymbolType;
 import java.util.ArrayList;
 import java.util.List;
 
