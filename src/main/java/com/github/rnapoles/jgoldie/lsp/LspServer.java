@@ -1,0 +1,277 @@
+package com.github.rnapoles.jgoldie.lsp;
+
+import com.github.rnapoles.jgoldie.GoldieInfo;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * A Language Server for GOLD grammar ({@code .grm}) files: diagnostics, go to definition, find references, rename and
+ * completion. It speaks JSON-RPC 2.0 over a {@link LspTransport} and handles one message at a time, so it needs no
+ * locking.
+ *
+ * <p><b>Decisions:</b> documents are synchronised in full (the client sends the whole text on each change; grammars
+ * are small and this avoids drift); diagnostics are published before the next message that is not a change, and
+ * when no more input is waiting, so typing quickly does not compile every keystroke; positions are UTF-16.
+ */
+public final class LspServer {
+    private static final int PARSE_ERROR = -32700;
+    private static final int INVALID_REQUEST = -32600;
+    private static final int METHOD_NOT_FOUND = -32601;
+    private static final int INVALID_PARAMS = -32602;
+    private static final int INTERNAL_ERROR = -32603;
+    private static final int SERVER_NOT_INITIALIZED = -32002;
+    private static final int REQUEST_FAILED = -32803;
+
+    private enum State { CREATED, INITIALIZED, SHUT_DOWN }
+
+    private record Document(String text, int version, GrammarDocument analysis) {}
+
+    private final LspTransport transport;
+    private final PrintStream log;
+    private final DiagnosticsProvider diagnostics = new DiagnosticsProvider();
+    private final DefinitionProvider definitions = new DefinitionProvider();
+    private final RenameProvider renames = new RenameProvider();
+    private final CompletionProvider completions = new CompletionProvider();
+    private final Map<String, Document> documents = new HashMap<>();
+    private final Set<String> pendingDiagnostics = new LinkedHashSet<>();
+    private State state = State.CREATED;
+
+    public LspServer(LspTransport transport, PrintStream log) {
+        this.transport = transport;
+        this.log = log;
+    }
+
+    /** Serves until {@code exit} or the end of the input. @return the process exit code: 0 after a clean shutdown, else 1 */
+    public int run() throws IOException {
+        while (true) {
+            String raw = transport.read();
+            if (raw == null) {
+                return state == State.SHUT_DOWN ? 0 : 1;
+            }
+            Object message;
+            try {
+                message = Json.parse(raw);
+            } catch (Json.JsonException e) {
+                send(errorResponse(null, PARSE_ERROR, e.getMessage()));
+                continue;
+            }
+            String method = Json.string(message, "method");
+            if (!"textDocument/didChange".equals(method)) {
+                flushDiagnostics();
+            }
+            if (handle(message)) {
+                return state == State.SHUT_DOWN ? 0 : 1;
+            }
+            if (!transport.hasBufferedInput()) {
+                flushDiagnostics();
+            }
+        }
+    }
+
+    /** @return true if the server should stop (after {@code exit}) */
+    private boolean handle(Object message) throws IOException {
+        String method = Json.string(message, "method");
+        Object id = Json.get(message, "id");
+        boolean isRequest = Json.asObject(message).containsKey("id") && method != null;
+        if (method == null) {
+            if (Json.asObject(message).containsKey("id")) {
+                return false; // a response to a request we never sent
+            }
+            send(errorResponse(null, INVALID_REQUEST, "Missing method"));
+            return false;
+        }
+        if (method.equals("exit")) {
+            return true;
+        }
+        Object params = Json.get(message, "params");
+        try {
+            if (isRequest) {
+                send(Json.obj("jsonrpc", "2.0", "id", id, "result", request(method, params)));
+            } else {
+                notification(method, params);
+            }
+        } catch (ResponseError e) {
+            if (isRequest) {
+                send(errorResponse(id, e.code, e.getMessage()));
+            }
+        } catch (RuntimeException e) {
+            log.println("Internal error in " + method + ": " + e);
+            if (isRequest) {
+                send(errorResponse(id, INTERNAL_ERROR, "Internal error: " + e));
+            }
+        }
+        return false;
+    }
+
+    private static final class ResponseError extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        final int code;
+
+        ResponseError(int code, String message) {
+            super(message);
+            this.code = code;
+        }
+    }
+
+    // ---- requests ------------------------------------------------------------------------------
+
+    private Object request(String method, Object params) {
+        if (method.equals("initialize")) {
+            if (state != State.CREATED) {
+                throw new ResponseError(INVALID_REQUEST, "The server is already initialized");
+            }
+            state = State.INITIALIZED;
+            return initializeResult();
+        }
+        if (state == State.CREATED) {
+            throw new ResponseError(SERVER_NOT_INITIALIZED, "The server is not initialized");
+        }
+        if (state == State.SHUT_DOWN) {
+            throw new ResponseError(INVALID_REQUEST, "The server is shut down; only 'exit' is accepted");
+        }
+        return switch (method) {
+            case "shutdown" -> {
+                state = State.SHUT_DOWN;
+                yield null;
+            }
+            case "textDocument/definition" -> {
+                Target t = target(params);
+                yield definitions.definition(t.doc.analysis, t.uri, t.offset);
+            }
+            case "textDocument/references" -> {
+                Target t = target(params);
+                yield definitions.references(t.doc.analysis, t.uri, t.offset,
+                        Boolean.TRUE.equals(Json.get(params, "context", "includeDeclaration")));
+            }
+            case "textDocument/prepareRename" -> {
+                Target t = target(params);
+                yield rename(() -> renames.prepare(t.doc.analysis, t.offset));
+            }
+            case "textDocument/rename" -> {
+                Target t = target(params);
+                String newName = Json.string(params, "newName");
+                if (newName == null) {
+                    throw new ResponseError(INVALID_PARAMS, "Missing newName");
+                }
+                yield rename(() -> renames.rename(t.doc.analysis, t.uri, t.offset, newName));
+            }
+            case "textDocument/completion" -> {
+                Target t = target(params);
+                yield completions.complete(t.doc.analysis, t.offset);
+            }
+            default -> throw new ResponseError(METHOD_NOT_FOUND, "Method not supported: " + method);
+        };
+    }
+
+    private static Object rename(java.util.function.Supplier<Object> action) {
+        try {
+            return action.get();
+        } catch (RenameProvider.RenameException e) {
+            throw new ResponseError(REQUEST_FAILED, e.getMessage());
+        }
+    }
+
+    private record Target(String uri, Document doc, int offset) {}
+
+    private Target target(Object params) {
+        String uri = Json.string(params, "textDocument", "uri");
+        Document doc = uri == null ? null : documents.get(uri);
+        if (doc == null) {
+            throw new ResponseError(INVALID_PARAMS, "Unknown document: " + uri);
+        }
+        int offset = doc.analysis.positions().offset(Json.integer(params, 0, "position", "line"),
+                Json.integer(params, 0, "position", "character"));
+        return new Target(uri, doc, offset);
+    }
+
+    private Map<String, Object> initializeResult() {
+        Map<String, Object> capabilities = Json.obj(
+                "positionEncoding", "utf-16",
+                "textDocumentSync", Json.obj("openClose", true, "change", 1),
+                "definitionProvider", true,
+                "referencesProvider", true,
+                "renameProvider", Json.obj("prepareProvider", true),
+                "completionProvider", Json.obj("triggerCharacters", List.of("<", "{", "\""), "resolveProvider", false));
+        return Json.obj("capabilities", capabilities,
+                "serverInfo", Json.obj("name", "goldie-lsp", "version", GoldieInfo.VERSION));
+    }
+
+    // ---- notifications -------------------------------------------------------------------------
+
+    private void notification(String method, Object params) {
+        if (state != State.INITIALIZED) {
+            return; // before initialize and after shutdown, notifications are dropped
+        }
+        switch (method) {
+            case "textDocument/didOpen" -> {
+                String uri = Json.string(params, "textDocument", "uri");
+                String text = Json.string(params, "textDocument", "text");
+                if (uri != null && text != null) {
+                    store(uri, text, Json.integer(params, 0, "textDocument", "version"));
+                }
+            }
+            case "textDocument/didChange" -> {
+                String uri = Json.string(params, "textDocument", "uri");
+                Object changes = Json.get(params, "contentChanges");
+                if (uri != null && changes instanceof List<?> list && !list.isEmpty()) {
+                    String text = Json.string(list.get(list.size() - 1), "text");
+                    if (text != null) {
+                        store(uri, text, Json.integer(params, 0, "textDocument", "version"));
+                    }
+                }
+            }
+            case "textDocument/didClose" -> {
+                String uri = Json.string(params, "textDocument", "uri");
+                if (uri != null && documents.remove(uri) != null) {
+                    pendingDiagnostics.remove(uri);
+                    publish(uri, null, List.of());
+                }
+            }
+            default -> { } // initialized, didSave, $/cancelRequest, configuration changes: nothing to do
+        }
+    }
+
+    private void store(String uri, String text, int version) {
+        documents.put(uri, new Document(text, version, GrammarDocument.of(text)));
+        pendingDiagnostics.add(uri);
+    }
+
+    private void flushDiagnostics() {
+        for (String uri : new ArrayList<>(pendingDiagnostics)) {
+            Document doc = documents.get(uri);
+            if (doc != null) {
+                publish(uri, doc.version, diagnostics.diagnose(doc.text, uri));
+            }
+        }
+        pendingDiagnostics.clear();
+    }
+
+    private void publish(String uri, Integer version, List<Map<String, Object>> list) {
+        Map<String, Object> params = Json.obj("uri", uri);
+        if (version != null) {
+            params.put("version", version);
+        }
+        params.put("diagnostics", list);
+        try {
+            send(Json.obj("jsonrpc", "2.0", "method", "textDocument/publishDiagnostics", "params", params));
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    // ---- output --------------------------------------------------------------------------------
+
+    private static Map<String, Object> errorResponse(Object id, int code, String message) {
+        return Json.obj("jsonrpc", "2.0", "id", id, "error", Json.obj("code", code, "message", message));
+    }
+
+    private void send(Map<String, Object> message) throws IOException {
+        transport.write(Json.write(message));
+    }
+}

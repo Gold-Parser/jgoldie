@@ -16,16 +16,16 @@ System.out.println(root);                   // (1+2)*3
 ## Build, test, run
 
 ```
-mvn verify                                   # compiles, runs the tests, builds target/goldie-0.9.0-SNAPSHOT.jar
-java -jar target/goldie-*.jar --help
-java -jar target/goldie-*.jar parse lang/valid_sample2.calc -p
-java -jar target/goldie-*.jar dumpcgt lang/calc.cgt
-java -jar target/goldie-*.jar inspect-cgt lang/calc.cgt          # every record as a tree
-java -jar target/goldie-*.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
-java -jar target/goldie-*.jar lex lang/calc.grm --text "1 + 2"      # list tokens with positions, no parsing
-java -jar target/goldie-*.jar lint lang/calc.grm                 # likely mistakes in a grammar
-echo "(1+2)*3" | java -jar target/goldie-*.jar calc
-java -jar target/goldie-*.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
+mvn verify                                   # compiles, runs the tests, builds target/goldie-<version>.jar and the language server target/goldie-<version>-lsp.jar
+java -jar target/goldie-1.0.jar --help
+java -jar target/goldie-1.0.jar parse lang/valid_sample2.calc -p
+java -jar target/goldie-1.0.jar dumpcgt lang/calc.cgt
+java -jar target/goldie-1.0.jar inspect-cgt lang/calc.cgt          # every record as a tree
+java -jar target/goldie-1.0.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
+java -jar target/goldie-1.0.jar lex lang/calc.grm --text "1 + 2"      # list tokens with positions, no parsing
+java -jar target/goldie-1.0.jar lint lang/calc.grm                 # likely mistakes in a grammar
+echo "(1+2)*3" | java -jar target/goldie-1.0.jar calc
+java -jar target/goldie-1.0.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
 ```
 
 Compile a grammar yourself and use it immediately:
@@ -37,7 +37,7 @@ CgtWriter.save(language, Path.of("calc.cgt"));      // optional: write a .cgt fo
 ```
 
 ```
-java -jar target/goldie-*.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot, --dot-tree also available
+java -jar target/goldie-1.0.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot, --dot-tree also available
 ```
 
 Tools look for languages in `./lang` (override with `--lang-dir` or `-Dgoldie.lang.dir=...`).
@@ -177,8 +177,8 @@ new CodeGenerator().generateToFile(template, language, Path.of("Calc." + templat
 ```
 
 ```
-java -jar target/goldie-*.jar skeleton templates/C_-_Defines.pgt lang/calc.grm -o calc.h
-java -jar target/goldie-*.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
+java -jar target/goldie-1.0.jar skeleton templates/C_-_Defines.pgt lang/calc.grm -o calc.h
+java -jar target/goldie-1.0.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
 ```
 
 The eleven templates that ship with the Builder, plus a twelfth of our own (`Java_-_Static_Language.pgt`, described below),
@@ -234,8 +234,8 @@ String code = new PebbleCodeGenerator().generate(template, language);
 ```
 
 ```
-java -jar target/goldie-*.jar pebble constants.peb lang/calc.grm -o Calc.java      # --info, --eol, --charset, --id-case ...
-java -jar target/goldie-*.jar pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
+java -jar target/goldie-1.0.jar pebble constants.peb lang/calc.grm -o Calc.java      # --info, --eol, --charset, --id-case ...
+java -jar target/goldie-1.0.jar pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
 ```
 
 A template is ordinary Pebble. HTML auto-escaping is off (the output is code), and unknown variables are an error unless you pass `--lenient`
@@ -294,7 +294,7 @@ Like the other descriptive tags it is informative for now (it may later be used 
 both tags exist side by side here.)
 
 **Packaging.** Pebble 4.1.3 (`io.pebbletemplates:pebble`) is a dependency; `mvn package` copies it and its dependencies to `target/lib`, which the jar's manifest names,
-so `java -jar target/goldie-*.jar` keeps working from that folder. SLF4J may print a "no providers" notice; add a binding such as `slf4j-simple` to silence it.
+so `java -jar target/goldie-1.0.jar` keeps working from that folder. SLF4J may print a "no providers" notice; add a binding such as `slf4j-simple` to silence it.
 
 **What has and has not been checked.** The case styles, the data model, directive parsing, `##SYSTEM-VERSION`, the converter's output text and the
 `pgt2pebble` command are covered by tests that run without Pebble. The converter was also checked by evaluating its output with a small interpreter for the
@@ -550,6 +550,12 @@ with its position (`line:col-line:col`, end exclusive), its offsets (`[start,end
 comments and unrecognised text show their kind (`Whitespace (Whitespace)`, `Error (Error)`). The language can be a `.grm` (compiled on the fly)
 or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unescaped) or standard input. `-s` hides whitespace and comments,
 `--errors-only` shows just what could not be tokenized, `--no-eof` drops the EOF token. Exit code 1 if there were lexical errors.
+
+## Language server
+
+`java -jar target/goldie-1.0-lsp.jar` starts a language server for `.grm` files (squiggles for compile errors, go to definition,
+references, rename and completion for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
+Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md).
 
 ## Conflict examples
 

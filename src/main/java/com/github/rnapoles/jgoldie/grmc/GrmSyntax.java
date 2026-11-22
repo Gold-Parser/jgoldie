@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /** The GOLD meta-language itself ({@code grm.cgt}, bundled with the library), used to parse grammar files. */
-final class GrmSyntax {
+public final class GrmSyntax {
     private static final String RESOURCE = "grm.cgt";
 
     private GrmSyntax() {}
@@ -30,7 +30,7 @@ final class GrmSyntax {
         }
     }
 
-    static GoldEngine engine() {
+    public static GoldEngine engine() {
         return Holder.ENGINE;
     }
 }

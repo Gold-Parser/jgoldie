@@ -64,6 +64,28 @@
             </manifest>
           </archive>
         </configuration>
+        <executions>
+          <!-- The language server for .grm files: target/goldie-<version>-lsp.jar, started with
+               java -jar. It uses only the JDK and this project's classes (its JSON-RPC layer is built in), so unlike the
+               command-line jar it needs no lib/ directory next to it and is safe to copy to an editor's plugin folder.
+               If the server ever gets a runtime dependency, switch this execution to the maven-shade-plugin. -->
+          <execution>
+            <id>lsp-server-jar</id>
+            <phase>package</phase>
+            <goals>
+              <goal>jar</goal>
+            </goals>
+            <configuration>
+              <classifier>lsp</classifier>
+              <archive>
+                <manifest>
+                  <mainClass>com.github.rnapoles.jgoldie.lsp.LspMain</mainClass>
+                  <addClasspath>false</addClasspath>
+                </manifest>
+              </archive>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <!-- Puts Pebble and its dependencies in target/lib, where the jar's manifest looks for them. -->
       <plugin>
