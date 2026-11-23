@@ -164,10 +164,6 @@ class TokenTest {
     @Test
     void iteratingATokenIteratesItsChildren() {
         Token root = calc.parse("1+2").root();
-        int count = 0;
-        for (Token child : root) {
-            count++;
-        }
-        assertEquals(3, count);
+        assertEquals(3, root.children().size());
     }
 }

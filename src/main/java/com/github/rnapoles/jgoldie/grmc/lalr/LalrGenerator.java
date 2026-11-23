@@ -64,7 +64,6 @@ public final class LalrGenerator {
     private final Diagnostics diagnostics;
     private final Token errorLocation;
     private final IntFunction<String> ruleText;
-    private final boolean collectAnalysis;
 
     private final List<List<Integer>> rulesBySymbol = new ArrayList<>();
     private BitSet[] firstTerminals;
@@ -87,7 +86,6 @@ public final class LalrGenerator {
     public LalrGenerator(List<Symbol> symbols, List<Rule> rules, int startSymbolIndex, int eofSymbolIndex,
                          int terminalCount, boolean goldCompatibility, Diagnostics diagnostics,
                          Token errorLocation, IntFunction<String> ruleText, boolean collectAnalysis) {
-        this.collectAnalysis = collectAnalysis;
         this.rootSymbolId = symbols.size();
         this.startRuleId = rules.size();
         List<Symbol> augmentedSymbols = new ArrayList<>(symbols);

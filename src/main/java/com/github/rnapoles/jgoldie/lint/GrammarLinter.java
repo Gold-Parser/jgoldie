@@ -68,7 +68,6 @@ public final class GrammarLinter {
     public record Finding(Check check, Severity severity, String message, String symbol, int rule) {}
 
     private final Language lang;
-    private final int symbolCount;
     private final List<Rule> rules;
     private final Set<Integer> nullable = new HashSet<>();
     private final Set<Integer> reachable = new HashSet<>();
@@ -76,7 +75,6 @@ public final class GrammarLinter {
 
     private GrammarLinter(Language lang) {
         this.lang = lang;
-        this.symbolCount = lang.symbols().size();
         this.rules = lang.rules();
     }
 

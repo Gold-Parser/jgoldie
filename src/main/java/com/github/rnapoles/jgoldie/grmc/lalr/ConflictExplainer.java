@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
-import java.util.TreeMap;
 
 /**
  * Explains an LALR conflict with an example instead of only the state number: an input that gets the parser into the
@@ -39,7 +38,6 @@ public final class ConflictExplainer {
 
     private final LalrAnalysis analysis;
     private final ShortestInputs shortest;
-    private final Map<Integer, List<Integer>> reducesByState = new TreeMap<>();
 
     public ConflictExplainer(LalrAnalysis analysis) {
         this.analysis = analysis;

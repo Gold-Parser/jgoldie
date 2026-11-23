@@ -1,7 +1,6 @@
 package com.github.rnapoles.jgoldie.lsp;
 
 import com.github.rnapoles.jgoldie.grmc.ast.BuiltinCharSets;
-import com.github.rnapoles.jgoldie.lsp.GrammarDocument.Kind;
 import com.github.rnapoles.jgoldie.lsp.GrammarDocument.Statement;
 import com.github.rnapoles.jgoldie.lsp.GrammarDocument.Symbol;
 import com.github.rnapoles.jgoldie.lsp.GrammarDocument.Tok;

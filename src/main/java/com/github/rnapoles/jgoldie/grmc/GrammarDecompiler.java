@@ -880,10 +880,9 @@ public final class GrammarDecompiler {
         if (builtin != null) {
             return "{" + builtin + "}";
         }
-        CharSet folded = fold(set);
-        if (folded.size() <= 6 && folded.toCodePoints().length > 0
-                && java.util.Arrays.stream(folded.toCodePoints()).allMatch(GrammarDecompiler::isSafeSetChar)) {
-            return "[" + new String(folded.toCodePoints(), 0, folded.toCodePoints().length) + "]";
+        if (set.size() <= 6 && set.toCodePoints().length > 0
+                && java.util.Arrays.stream(set.toCodePoints()).allMatch(GrammarDecompiler::isSafeSetChar)) {
+            return "[" + new String(set.toCodePoints(), 0, set.toCodePoints().length) + "]";
         }
         return "{" + nameFor(set, owner) + "}";
     }
@@ -891,26 +890,6 @@ public final class GrammarDecompiler {
     private String codeItem(int cp) {
         String builtin = builtinName(CharSet.ofCodePoints(cp));
         return builtin != null ? "{" + builtin + "}" : "{&" + Integer.toHexString(cp).toUpperCase(Locale.ROOT) + "}";
-    }
-
-    /** In a case-insensitive grammar a set closed under case is written with its lower-case letters only. */
-    private CharSet fold(CharSet set) {
-        if (true) {
-            return set;
-        }
-        List<Integer> kept = new ArrayList<>();
-        for (int cp : set.toCodePoints()) {
-            int lower = Character.toLowerCase(cp);
-            int upper = Character.toUpperCase(cp);
-            boolean closed = (lower == cp || set.matches(lower)) && (upper == cp || set.matches(upper));
-            if (!closed) {
-                return set;
-            }
-            if (lower == cp || !set.matches(lower)) {
-                kept.add(cp);
-            }
-        }
-        return CharSet.ofCodePoints(kept.stream().mapToInt(Integer::intValue).toArray());
     }
 
     private static final List<String> NAMEABLE = List.of("HT", "LF", "VT", "FF", "CR", "Space", "NBSP", "Digit",

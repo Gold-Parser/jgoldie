@@ -7,7 +7,6 @@ import com.github.rnapoles.jgoldie.model.DfaEdge;
 import com.github.rnapoles.jgoldie.model.DfaState;
 import com.github.rnapoles.jgoldie.model.Language;
 import com.github.rnapoles.jgoldie.model.LalrAction;
-import com.github.rnapoles.jgoldie.model.LalrActionType;
 import com.github.rnapoles.jgoldie.model.LalrState;
 import com.github.rnapoles.jgoldie.model.Symbol;
 import com.github.rnapoles.jgoldie.model.SymbolType;

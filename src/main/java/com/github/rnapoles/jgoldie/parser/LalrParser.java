@@ -102,7 +102,7 @@ public final class LalrParser implements Parser {
 
             repaired = true;
             boolean report = session.shiftCount() >= quietUntil;
-            Repair repair = new Recovery(language, session, lookahead).repair();
+            Repair repair = new Recovery(session, lookahead).repair();
             if (report) {
                 diagnostics.add(repair.diagnostic());
             }
@@ -119,12 +119,10 @@ public final class LalrParser implements Parser {
 
     /** Works out and carries out the repair for one error. */
     private final class Recovery {
-        private final Language language;
         private final ParserSession session;
         private final Token lookahead;
 
-        Recovery(Language language, ParserSession session, Token lookahead) {
-            this.language = language;
+        Recovery(ParserSession session, Token lookahead) {
             this.session = session;
             this.lookahead = lookahead;
         }
