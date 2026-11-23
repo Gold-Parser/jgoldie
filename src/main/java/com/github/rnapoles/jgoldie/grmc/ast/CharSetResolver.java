@@ -37,8 +37,27 @@ public final class CharSetResolver {
         return !trimmed.isEmpty() && (trimmed.charAt(0) == '#' || trimmed.charAt(0) == '&');
     }
 
-    /** Parses {@code #65}, {@code &41}, or a range of those joined by {@code ..}. */
+    /**
+     * Parses {@code #65}, {@code &41}, a range of those joined by {@code ..}, or a comma-separated list of
+     * them such as {@code &09, &0A, #32 .. #40}, whose set is the union of its items.
+     */
     private CharSet parseCharCode(String text) {
+        if (text.indexOf(',') < 0) {
+            return parseCodeItem(text);
+        }
+        CharSet union = CharSet.EMPTY;
+        for (String item : text.split(",", -1)) {
+            if (item.isBlank()) {
+                diagnostics.error(errorLocation, "Invalid character constant: '%s'\nEmpty item in the list".formatted(text));
+                return CharSet.EMPTY;
+            }
+            union = union.union(parseCodeItem(item));
+        }
+        return union;
+    }
+
+    /** One code or one range. */
+    private CharSet parseCodeItem(String text) {
         int dots = text.indexOf("..");
         if (dots >= 0 && text.length() - dots > 2) {
             Optional<Integer> first = parseCodePart(text.substring(0, dots));
