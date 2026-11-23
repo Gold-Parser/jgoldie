@@ -7,7 +7,7 @@ import com.github.rnapoles.jgoldie.grmc.GrammarCompileException;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import org.junit.jupiter.api.Test;
 
-/** The values a character code may have: 1 to 55295 (&D7FF) or 56320 (&DC00) to 65519 (&FFEF). */
+/** The values a single character code may have: 1 to 55295 (&D7FF) or 56320 (&DC00) to 65519 (&FFEF). */
 class CharCodeRangeValidationTest {
 
     private static void compile(String pattern) {
@@ -49,8 +49,8 @@ class CharCodeRangeValidationTest {
     }
 
     @Test
-    void rejectsARangeWithAnInvalidEnd() {
-        assertRejected("{#65 .. #0}");
-        assertRejected("{&41 .. &FFF0}");
+    void rangesMayEndAtFFFFAsRealGrammarsDo() {
+        compile("{&20 .. &FFFF}");
+        compile("{#32 .. #65535}");
     }
 }

@@ -135,7 +135,7 @@ What is offered depends on the text before the cursor:
 | in a terminal definition body | `{Set}`s, `\|` |
 | in a set definition body | `{Set}`s, `+`, `-`, `\|` |
 | after `"Start Symbol" =` | `<Nonterminal>`s |
-| after `"Case Sensitive" =`, `"Character Mapping" =` | `True` / `False`; `Unicode` / `Windows-1252` / `ANSI` |
+| after `"Case Sensitive" =`, `"Auto Whitespace" =`, `"Character Mapping" =` | `True` / `False`; `Unicode` / `Windows-1252` / `ANSI` |
 | after a definition's name | the `=` or `::=` that must follow |
 | at the start of a line | snippets: `rule`, `set`, `terminal`, `"Start Symbol"`, `"Name"` and the other parameters |
 | in a comment, `'literal'` or `[set literal]` | nothing |

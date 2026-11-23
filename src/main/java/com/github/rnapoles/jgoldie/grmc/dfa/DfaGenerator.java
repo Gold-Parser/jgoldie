@@ -96,8 +96,8 @@ public final class DfaGenerator {
             if (type == SymbolType.NON_TERMINAL || type == SymbolType.EOF || type == SymbolType.ERROR) {
                 continue;
             }
-            if (terminal.isVirtual()) {
-                continue;
+            if (terminal.isVirtual() || terminal.regex() == null) {
+                continue; // e.g. Whitespace with "Auto Whitespace" = False and no definition
             }
             NfaFragment fragment = factory.build(terminal.regex());
             if (fragment.isEmpty()) {

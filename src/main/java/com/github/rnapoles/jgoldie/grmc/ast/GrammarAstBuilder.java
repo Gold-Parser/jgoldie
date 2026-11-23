@@ -124,6 +124,14 @@ public final class GrammarAstBuilder {
                             "Invalid value for \"%s\" parameter: '%s'\nMust be true or false".formatted(name, stripped));
                 }
             }
+            case "auto whitespace" -> {
+                switch (stripped.toLowerCase(Locale.ROOT)) {
+                    case "true" -> model.autoWhitespace(true);
+                    case "false" -> model.autoWhitespace(false);
+                    default -> diagnostics.error(token,
+                            "Invalid value for \"%s\" parameter: '%s'\nMust be true or false".formatted(name, stripped));
+                }
+            }
             case "virtual terminals" -> readVirtualTerminals(token, name, value);
             case "character mapping" -> {
                 switch (stripped.toLowerCase(Locale.ROOT)) {

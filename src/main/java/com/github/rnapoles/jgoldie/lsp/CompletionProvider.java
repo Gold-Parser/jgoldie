@@ -25,7 +25,7 @@ import java.util.Map;
  */
 public final class CompletionProvider {
     private static final List<String> PARAMETERS = List.of("Name", "Version", "Author", "About", "Start Symbol",
-            "Case Sensitive", "Character Mapping", "Virtual Terminals");
+            "Case Sensitive", "Character Mapping", "Auto Whitespace", "Virtual Terminals");
     private static final int CLASS = 7;
     private static final int ENUM = 13;
     private static final int KEYWORD = 14;
@@ -213,9 +213,9 @@ public final class CompletionProvider {
                     items.add(item(doc, "<" + name + ">", CLASS, "nonterminal", from, to, "<" + name + ">", "0_" + name));
                 }
             }
-            case "case sensitive" -> {
-                items.add(item(doc, "True", ENUM_MEMBER, "case sensitive", from, to, "True", "0_a"));
-                items.add(item(doc, "False", ENUM_MEMBER, "case insensitive (default)", from, to, "False", "0_b"));
+            case "case sensitive", "auto whitespace" -> {
+                items.add(item(doc, "True", ENUM_MEMBER, "true", from, to, "True", "0_a"));
+                items.add(item(doc, "False", ENUM_MEMBER, "false", from, to, "False", "0_b"));
             }
             case "character mapping" -> {
                 items.add(item(doc, "Unicode", ENUM_MEMBER, "character mapping", from, to, "Unicode", "0_a"));

@@ -17,6 +17,7 @@ public final class GrammarModel {
     private boolean caseSensitive;
     private boolean useAnsiMapping = true;
     private boolean usingDefaultWhitespace = true;
+    private boolean autoWhitespace = true;
     private String startSymbol;
     private int nextRuleOrder;
 
@@ -39,6 +40,8 @@ public final class GrammarModel {
     /** "Character Mapping" = Windows-1252/ANSI (the default) rather than Unicode. */
     public boolean useAnsiMapping() { return useAnsiMapping; }
     public boolean usingDefaultWhitespace() { return usingDefaultWhitespace; }
+    /** "Auto Whitespace" (default true): create a Whitespace terminal when the grammar does not define one. */
+    public boolean autoWhitespace() { return autoWhitespace; }
     /** The "Start Symbol" parameter without angle brackets, or null if none was given. */
     public String startSymbol() { return startSymbol; }
 
@@ -49,6 +52,7 @@ public final class GrammarModel {
     public void caseSensitive(boolean v) { caseSensitive = v; }
     public void useAnsiMapping(boolean v) { useAnsiMapping = v; }
     public void usingDefaultWhitespace(boolean v) { usingDefaultWhitespace = v; }
+    public void autoWhitespace(boolean v) { autoWhitespace = v; }
     public void startSymbol(String v) { startSymbol = v; }
 
     /** Hands out consecutive numbers to rules as they are encountered in the file. */

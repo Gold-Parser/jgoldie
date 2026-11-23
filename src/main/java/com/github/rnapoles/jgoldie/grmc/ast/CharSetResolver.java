@@ -63,9 +63,6 @@ public final class CharSetResolver {
             Optional<Integer> first = parseCodePart(text.substring(0, dots));
             Optional<Integer> last = parseCodePart(text.substring(dots + 2));
             if (first.isPresent() && last.isPresent()) {
-                if (!isValidCode(first.get()) || !isValidCode(last.get())) {
-                    return outOfRange(text);
-                }
                 return CharSet.ofRange(Math.min(first.get(), last.get()), Math.max(first.get(), last.get()));
             }
             diagnostics.error(errorLocation, "Invalid character range: '%s'".formatted(text));
@@ -82,7 +79,10 @@ public final class CharSetResolver {
         return CharSet.EMPTY;
     }
 
-    /** GOLD accepts 1 to 55295 (&D7FF) and 56320 (&DC00) to 65519 (&FFEF): no NUL, surrogates or specials. */
+    /**
+     * The documented values of a single character code: 1 to 55295 (&D7FF) and 56320 (&DC00) to 65519 (&FFEF).
+     * Ranges are not limited this way: real grammars write {@code {&20 .. &FFFF}}.
+     */
     static boolean isValidCode(int code) {
         return code >= 1 && code <= 0xD7FF || code >= 0xDC00 && code <= 0xFFEF;
     }

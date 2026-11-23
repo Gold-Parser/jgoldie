@@ -50,7 +50,7 @@ final class SymbolTables {
         symbols.add(new Symbol(GrammarModel.WHITESPACE, SymbolType.WHITESPACE, WHITESPACE));
 
         addTerminals(model, goldCompatibility);
-        if (model.terminals().get(GrammarModel.WHITESPACE).regex() == null) {
+        if (model.autoWhitespace() && model.terminals().get(GrammarModel.WHITESPACE).regex() == null) {
             model.terminals().put(GrammarModel.WHITESPACE, defaultWhitespace(model));
         }
         firstNonTerminalId = symbols.size();
