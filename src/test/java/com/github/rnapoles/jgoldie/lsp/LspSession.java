@@ -15,6 +15,9 @@ final class LspSession {
     private final ByteArrayOutputStream input = new ByteArrayOutputStream();
     private int nextId = 1;
     int exitCode;
+    boolean verbose;
+    /** What the server wrote to its log (standard error in real use). */
+    String log = "";
 
     /** Adds a request; @return its id. */
     int request(String method, Object params) {
@@ -51,9 +54,12 @@ final class LspSession {
     /** Runs the server until the input ends and returns every message it sent. */
     List<Map<String, Object>> run() {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        PrintStream log = new PrintStream(new ByteArrayOutputStream());
+        ByteArrayOutputStream logBytes = new ByteArrayOutputStream();
+        PrintStream logStream = new PrintStream(logBytes, true, StandardCharsets.UTF_8);
         try {
-            exitCode = new LspServer(new LspTransport(new ByteArrayInputStream(input.toByteArray()), out), log).run();
+            exitCode = new LspServer(new LspTransport(new ByteArrayInputStream(input.toByteArray()), out),
+                    logStream, verbose).run();
+            log = logBytes.toString(StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -34,6 +34,7 @@ public final class LspServer {
 
     private final LspTransport transport;
     private final PrintStream log;
+    private final boolean verbose;
     private final DiagnosticsProvider diagnostics = new DiagnosticsProvider();
     private final DefinitionProvider definitions = new DefinitionProvider();
     private final RenameProvider renames = new RenameProvider();
@@ -43,8 +44,14 @@ public final class LspServer {
     private State state = State.CREATED;
 
     public LspServer(LspTransport transport, PrintStream log) {
+        this(transport, log, false);
+    }
+
+    /** @param verbose log every message received and sent (method or response id) to {@code log} */
+    public LspServer(LspTransport transport, PrintStream log, boolean verbose) {
         this.transport = transport;
         this.log = log;
+        this.verbose = verbose;
     }
 
     /** Serves until {@code exit} or the end of the input. @return the process exit code: 0 after a clean shutdown, else 1 */
@@ -62,6 +69,10 @@ public final class LspServer {
                 continue;
             }
             String method = Json.string(message, "method");
+            if (verbose) {
+                log.println("<- " + (method != null ? method : "message")
+                        + (Json.get(message, "id") != null ? " (id " + Json.get(message, "id") + ")" : ""));
+            }
             if (!"textDocument/didChange".equals(method)) {
                 flushDiagnostics();
             }
@@ -272,6 +283,11 @@ public final class LspServer {
     }
 
     private void send(Map<String, Object> message) throws IOException {
+        if (verbose) {
+            Object method = message.get("method");
+            log.println("-> " + (method != null ? method
+                    : (message.containsKey("error") ? "error response" : "response") + " (id " + message.get("id") + ")"));
+        }
         transport.write(Json.write(message));
     }
 }

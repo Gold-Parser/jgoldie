@@ -553,7 +553,7 @@ or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unes
 
 ## Language server
 
-`java -jar target/goldie-1.0-lsp.jar` starts a language server for `.grm` files (squiggles for compile errors, go to definition,
+`java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors, go to definition,
 references, rename and completion for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
 Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md).
 

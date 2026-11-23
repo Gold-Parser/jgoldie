@@ -1,35 +1,32 @@
 package com.github.rnapoles.jgoldie.lsp;
 
+import com.github.rnapoles.jgoldie.GoldieInfo;
+import com.github.rnapoles.jgoldie.tools.LspCommand;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
- * Starts the grammar language server on standard input and output. Nothing but protocol messages may go to standard
- * output, so {@code System.out} is pointed at standard error before anything else runs and logs go there.
+ * Entry point of the language server jar: {@code java -jar goldie-lsp.jar [--host h --port p] [--verbose]}. The options
+ * are those of {@code goldie lsp}. Nothing but protocol messages may go to standard output, so {@code System.out} is
+ * pointed at standard error before anything else runs and logs go there.
  */
 public final class LspMain {
     private LspMain() {}
 
-    public static void main(String[] args) throws IOException {
-        for (String arg : args) {
-            if (arg.equals("--version")) {
-                System.out.println("goldie-lsp " + com.github.rnapoles.jgoldie.GoldieInfo.VERSION);
-                return;
-            }
-            if (arg.equals("--help") || arg.equals("-h")) {
-                System.out.println("Usage: java -jar goldie-lsp.jar [--stdio]\n"
-                        + "Language server for GOLD .grm files; talks LSP over standard input/output.");
-                return;
-            }
-            // --stdio is accepted (some clients always pass it) and is the only transport.
+    public static void main(String[] args) {
+        if (List.of(args).contains("--version")) {
+            System.out.println("goldie-lsp " + GoldieInfo.VERSION);
+            return;
         }
-        var protocolOut = new FileOutputStream(FileDescriptor.out);
+        PrintStream protocolOut = new PrintStream(new FileOutputStream(FileDescriptor.out), false);
         PrintStream log = new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8);
         System.setOut(log);
-        int code = new LspServer(new LspTransport(System.in, protocolOut), log).run();
+        // --help is printed on the protocol stream by the command, which is right: nobody is speaking LSP yet.
+        int code = new LspCommand().run(List.of(args), protocolOut, log);
+        protocolOut.flush();
         System.exit(code);
     }
 }

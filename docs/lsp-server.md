@@ -27,6 +27,29 @@ pass it; `--version` and `--help` print and exit.
 Nothing but protocol messages is written to standard output; diagnostics about the server itself go to standard
 error, which most editors show in their LSP log.
 
+### Options
+
+The same options work for `java -jar goldie-1.0-lsp.jar` and for `java -jar goldie-1.0.jar lsp`.
+
+| Option | Meaning |
+|---|---|
+| `--stdio` | Talk LSP on standard input / output. This is the default when `--port` is not given. |
+| `--port <n>` | Listen for a TCP client on port `n` instead (`0` picks a free port and prints it). |
+| `--host <name>` | Address to listen on with `--port`. Default `127.0.0.1`, so only this computer can connect. `--host` needs `--port`. |
+| `-v`, `--verbose` | Print a banner (server and Java version, OS, process id, working directory, transport, host, port) and trace every connection and message (`<- method`, `-> response (id n)`). |
+
+```
+java -jar target/goldie-1.0-lsp.jar --port 2087 --verbose
+```
+
+All of this output goes to standard error, so it never mixes with the protocol on standard output. A TCP server
+prints one line, `Goldie language server listening on <host>:<port>`, even without `--verbose`, so a script can read the port.
+
+Decisions: a TCP server serves **one client at a time** and keeps listening after a client sends `exit` or disconnects
+(each connection gets a fresh server with no state from the last one), because an editor that reconnects expects the same
+port; stop the process to stop it. The protocol has no authentication, so use `--host 0.0.0.0` only on a trusted network.
+A port that is taken, an unknown host or a bad number is an error message and exit code 1.
+
 ### Lifecycle
 
 * `initialize` returns the capabilities above (full text sync, UTF-16 positions). Any other request before it gets
@@ -144,7 +167,7 @@ These points were not specified, so they follow from the existing code:
 
 ## Code
 
-All of it is in `com.github.rnapoles.jgoldie.lsp`: `LspMain` (entry point), `LspServer` (lifecycle and routing),
+All of it is in `com.github.rnapoles.jgoldie.lsp`: `LspMain` (entry point of the jar), `tools/LspCommand` (the options; also `goldie lsp`), `LspLauncher` (stdio or TCP), `LspBanner`, `LspServer` (lifecycle and routing),
 `LspTransport` (`Content-Length` framing), `Json`, `Positions`, `GrammarDocument` (the index) and one provider per
 feature: `DiagnosticsProvider`, `DefinitionProvider` (definition and references), `RenameProvider`,
 `CompletionProvider`. Each has its own test file under `src/test/java/.../lsp`.
