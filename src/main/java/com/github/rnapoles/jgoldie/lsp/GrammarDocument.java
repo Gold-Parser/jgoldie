@@ -292,7 +292,7 @@ public final class GrammarDocument {
                 Tok t = s.tokens.get(i);
                 switch (t.kind) {
                     case NONTERMINAL -> symbols.add(delimited(Kind.NONTERMINAL, t, false));
-                    case SETNAME -> symbols.add(delimited(Kind.SET, t, false));
+                    case SETNAME -> addSet(t, false);
                     case TERMINAL -> {
                         if (rule && !t.text.startsWith("'")) {
                             symbols.add(new Symbol(Kind.TERMINAL, t.text, t.start, t.end, t.start, t.end, false));
@@ -308,7 +308,7 @@ public final class GrammarDocument {
         Tok first = s.tokens.get(0);
         switch (first.kind) {
             case NONTERMINAL -> symbols.add(delimited(Kind.NONTERMINAL, first, true));
-            case SETNAME -> symbols.add(delimited(Kind.SET, first, true));
+            case SETNAME -> addSet(first, true);
             default -> {
                 if (first.text.startsWith("'")) {
                     return;
@@ -320,6 +320,14 @@ public final class GrammarDocument {
                 }
                 symbols.add(new Symbol(Kind.TERMINAL, name.toString(), first.start, last.end, first.start, last.end, true));
             }
+        }
+    }
+
+    /** {@code {#65}} and {@code {&41 .. &46}} are character codes, not names of sets, so they are not symbols. */
+    private void addSet(Tok t, boolean definition) {
+        String inner = t.text.substring(1, t.text.length() - 1).stripLeading();
+        if (!inner.startsWith("#") && !inner.startsWith("&")) {
+            symbols.add(delimited(Kind.SET, t, definition));
         }
     }
 

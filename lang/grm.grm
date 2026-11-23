@@ -43,6 +43,17 @@ Terminal       = {Terminal Ch}+  | '' {Literal Ch}* ''
 SetLiteral     = '[' ({Set Literal Ch} | '' {Literal Ch}* '' )+ ']'
 SetName        = '{' {Set Name Ch}+ '}'
 
+! A SetName is also how a character is given by its code point, in decimal (#) or hexadecimal (&),
+! and how a range of them is written, with ".." between the two ends; each end can use either base:
+!
+!   {#65}  {&41}                  the character 'A'; the value is 1 to 55295 (&D7FF) or 56320 (&DC00) to 65519 (&FFEF)
+!   {#65 .. #70}  {&41 .. &46}    the characters 'A' to 'F'
+!   {#65 .. &46}                  the same, mixing bases (legal, but confusing)
+!
+! Both forms are matched by the SetName pattern above, so the tables do not change; the compiler
+! (CharSetResolver) reads the number and rejects values out of range. Names that start with # or & are
+! never looked up as named sets.
+
 
 ! ====================================================================
 ! Line-Based Grammar Declarations

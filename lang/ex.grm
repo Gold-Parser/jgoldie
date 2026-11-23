@@ -1,0 +1,12 @@
+"Start Symbol" = <S>
+Example1 = {#33}
+{Ws}        = {&09, &0A, &0D, &020}
+!Example2 = {&41}
+Example3 = {#34 .. #40}
+!Example4 = {&51 .. &56}
+Example5 = {#71 .. #80}
+Example6 = {#90..#100}
+{Low} = {#65} + {&42..&43}
+
+<S> ::= Example1 | Example3 | Example5 | Example6
+

@@ -1,0 +1,56 @@
+package com.github.rnapoles.jgoldie;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.github.rnapoles.jgoldie.grmc.GrammarCompileException;
+import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
+import org.junit.jupiter.api.Test;
+
+/** The values a character code may have: 1 to 55295 (&D7FF) or 56320 (&DC00) to 65519 (&FFEF). */
+class CharCodeRangeValidationTest {
+
+    private static void compile(String pattern) {
+        new GrammarCompiler().compile("\"Start Symbol\" = <S>\nA = " + pattern + "\n<S> ::= A\n", "t.grm");
+    }
+
+    private static void assertRejected(String pattern) {
+        GrammarCompileException e = assertThrows(GrammarCompileException.class, () -> compile(pattern), pattern);
+        assertTrue(e.reports().get(0).message().contains("out of range"), e.reports().get(0).message());
+    }
+
+    @Test
+    void acceptsTheLimitsOfTheTwoValidIntervals() {
+        compile("{#1}");
+        compile("{#55295}");
+        compile("{#56320}");
+        compile("{#65519}");
+        compile("{&1}");
+        compile("{&D7FF}");
+        compile("{&DC00}");
+        compile("{&FFEF}");
+    }
+
+    @Test
+    void rejectsZero() {
+        assertRejected("{#0}");
+    }
+
+    @Test
+    void rejectsTheSurrogateHighHalfGap() {
+        assertRejected("{#55296}");
+        assertRejected("{&D800}");
+    }
+
+    @Test
+    void rejectsTheSpecialsAfterFFEF() {
+        assertRejected("{#65520}");
+        assertRejected("{&FFF0}");
+    }
+
+    @Test
+    void rejectsARangeWithAnInvalidEnd() {
+        assertRejected("{#65 .. #0}");
+        assertRejected("{&41 .. &FFF0}");
+    }
+}

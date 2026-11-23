@@ -44,6 +44,9 @@ public final class CharSetResolver {
             Optional<Integer> first = parseCodePart(text.substring(0, dots));
             Optional<Integer> last = parseCodePart(text.substring(dots + 2));
             if (first.isPresent() && last.isPresent()) {
+                if (!isValidCode(first.get()) || !isValidCode(last.get())) {
+                    return outOfRange(text);
+                }
                 return CharSet.ofRange(Math.min(first.get(), last.get()), Math.max(first.get(), last.get()));
             }
             diagnostics.error(errorLocation, "Invalid character range: '%s'".formatted(text));
@@ -51,9 +54,23 @@ public final class CharSetResolver {
         }
         Optional<Integer> single = parseCodePart(text);
         if (single.isPresent()) {
+            if (!isValidCode(single.get())) {
+                return outOfRange(text);
+            }
             return CharSet.ofCodePoints(single.get());
         }
         diagnostics.error(errorLocation, "Invalid character constant: '%s'".formatted(text));
+        return CharSet.EMPTY;
+    }
+
+    /** GOLD accepts 1 to 55295 (&D7FF) and 56320 (&DC00) to 65519 (&FFEF): no NUL, surrogates or specials. */
+    static boolean isValidCode(int code) {
+        return code >= 1 && code <= 0xD7FF || code >= 0xDC00 && code <= 0xFFEF;
+    }
+
+    private CharSet outOfRange(String text) {
+        diagnostics.error(errorLocation, ("Character code out of range: '%s'\n"
+                + "Must be #1 to #55295 or #56320 to #65519 (&1 to &D7FF or &DC00 to &FFEF)").formatted(text.strip()));
         return CharSet.EMPTY;
     }
 
