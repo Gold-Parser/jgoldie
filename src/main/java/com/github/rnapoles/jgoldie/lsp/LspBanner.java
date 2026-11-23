@@ -26,7 +26,7 @@ public final class LspBanner {
                 + " (" + System.getProperty("os.arch") + ")");
         line(sb, "Process", "pid " + ProcessHandle.current().pid());
         line(sb, "Directory", System.getProperty("user.dir"));
-        line(sb, "Features", "diagnostics, definition, references, rename, completion");
+        line(sb, "Features", "diagnostics, definition, references, rename, completion, semantic tokens");
         line(sb, "Sync", "full text, UTF-16 positions");
         return sb.toString();
     }

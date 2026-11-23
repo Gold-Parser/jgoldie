@@ -89,6 +89,7 @@ public final class GrammarDocument {
     private final List<Tok> toks = new ArrayList<>();
     private final List<Statement> statements = new ArrayList<>();
     private final List<Symbol> symbols = new ArrayList<>();
+    private final List<int[]> commentRanges = new ArrayList<>();
 
     private GrammarDocument(String text) {
         this.text = text;
@@ -113,6 +114,16 @@ public final class GrammarDocument {
 
     public List<Symbol> symbols() {
         return symbols;
+    }
+
+    /** The significant tokens (no whitespace or comments), including line breaks; for syntax highlighting. */
+    List<Tok> tokens() {
+        return toks;
+    }
+
+    /** Where comments are, as {@code [start, end)} offsets; a block comment over several lines is one range. */
+    List<int[]> commentRanges() {
+        return commentRanges;
     }
 
     public static String key(Kind kind, String name) {
@@ -162,10 +173,24 @@ public final class GrammarDocument {
 
     private void readTokens() {
         LexResult lexed = GrmSyntax.engine().lex(text, "");
+        int commentStart = -1;
+        int commentEnd = -1;
         for (Token t : lexed.tokens()) {
             SymbolType type = t.type();
             String name = t.name();
             boolean newline = type == SymbolType.TERMINAL && name.equalsIgnoreCase("NewLine");
+            boolean inComment = type == SymbolType.COMMENT_START || type == SymbolType.COMMENT_END
+                    || type == SymbolType.COMMENT_LINE
+                    || t.commentMode() != CommentMode.NONE && !(newline && t.commentMode() == CommentMode.LINE);
+            if (inComment) {
+                if (commentStart < 0) {
+                    commentStart = t.offset();
+                }
+                commentEnd = t.endOffset();
+            } else if (commentStart >= 0 && type != SymbolType.EOF) {
+                commentRanges.add(new int[] {commentStart, commentEnd});
+                commentStart = -1;
+            }
             if (newline ? t.commentMode() == CommentMode.BLOCK : t.commentMode() != CommentMode.NONE) {
                 continue;
             }
@@ -188,6 +213,9 @@ public final class GrammarDocument {
                 default -> TokKind.OTHER;
             };
             toks.add(new Tok(kind, text.substring(t.offset(), t.endOffset()), t.offset(), t.endOffset()));
+        }
+        if (commentStart >= 0) {
+            commentRanges.add(new int[] {commentStart, commentEnd});
         }
     }
 

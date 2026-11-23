@@ -554,8 +554,8 @@ or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unes
 ## Language server
 
 `java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors, go to definition,
-references, rename and completion for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
-Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md).
+references, rename, completion and syntax highlighting with configurable colours for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
+Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md). A VS Code extension that applies your colours file is in `editors/vscode`.
 
 ## Conflict examples
 

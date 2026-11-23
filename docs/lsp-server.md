@@ -10,6 +10,7 @@ grammar files. It gives any LSP-capable editor:
 | Find references | `textDocument/references` | Every definition and use of the name under the cursor |
 | Rename | `textDocument/prepareRename`, `textDocument/rename` | Renames a nonterminal, set or terminal everywhere in the file |
 | Completion | `textDocument/completion` | Context-sensitive, see below |
+| Syntax highlighting | `textDocument/semanticTokens/full`, `.../range` | Marks every name, literal, operator and comment with a token type; colours are configurable, see [Syntax highlighting](#syntax-highlighting) |
 
 ## Build and launch
 
@@ -36,6 +37,9 @@ The same options work for `java -jar goldie-1.0-lsp.jar` and for `java -jar gold
 | `--stdio` | Talk LSP on standard input / output. This is the default when `--port` is not given. |
 | `--port <n>` | Listen for a TCP client on port `n` instead (`0` picks a free port and prints it). |
 | `--host <name>` | Address to listen on with `--port`. Default `127.0.0.1`, so only this computer can connect. `--host` needs `--port`. |
+| `--colors <file>` | Properties file with the highlight colours (HTML hex colours), see [Syntax highlighting](#syntax-highlighting). Missing entries keep their defaults; an unreadable file is an error and exit code 1. |
+| `--print-theme <editor>` | Do not start the server: print the settings (`vscode` or `neovim`) that apply the colours to the highlighting, and exit. |
+| `--language-id <id>` | The VS Code language id / Neovim filetype of `.grm` files used in the printed settings. Default `grm`. |
 | `-v`, `--verbose` | Print a banner (server and Java version, OS, process id, working directory, transport, host, port) and trace every connection and message (`<- method`, `-> response (id n)`). |
 
 ```
@@ -138,6 +142,109 @@ What is offered depends on the text before the cursor:
 
 Names are collected from the whole file, defined ones first.
 
+## Syntax highlighting
+
+The server answers `textDocument/semanticTokens/full` and `/range` (no `delta`). Each piece of a grammar belongs to a
+category, which is sent as a standard LSP token type so that any theme already colours it sensibly:
+
+| Category (key in the colour file) | Text | Token type | Modifier | Default colour |
+|---|---|---|---|---|
+| `parameter` | `"Start Symbol"`, `"Name"`, ... | `property` | | `#8E24AA` bold |
+| `nonterminal` | `<Expression>` | `type` | `declaration` where defined | `#1565C0` |
+| `set` | `{My Set}` defined in the file | `enum` | `declaration` where defined | `#2E7D32` |
+| `builtinSet` | `{Letter}`, `{Digit}`, ... not defined in the file | `enum` | `defaultLibrary` | `#00897B` |
+| `terminal` | terminal names where defined and where a rule uses them | `variable` | `declaration` where defined | `#AD1457` |
+| `literal` | `'quoted text'`, characters of a pattern, parameter values | `string` | | `#E65100` |
+| `setLiteral` | `[abc]` | `regexp` | | `#6A1B9A` |
+| `operator` | `=` `::=` `\|` `+` `-` `?` `*` `(` `)` | `operator` | | `#546E7A` |
+| `comment` | `! line` and `!* block *!` | `comment` | | `#78909C` italic |
+
+The token carries the whole name including its brackets (`<Expr>`, `{Digit}`). A block comment over several lines
+is sent as one token per line, because a client need not support tokens that span lines.
+
+### The colour file
+
+LSP has no way for a server to give a colour: the server says *what* a piece of text is, the editor's theme decides
+the colour. The colours you configure are therefore turned into theme settings for your editor, and also served to
+tools. Colours are written in a Java properties file (UTF-8), see the sample
+[`goldie-lsp-colors.properties`](goldie-lsp-colors.properties), which lists every category with its default:
+
+```properties
+nonterminal = #1565C0        # HTML hex colour: #RGB, #RRGGBB or #RRGGBBAA, the # is optional
+comment = #78909C
+comment.style = italic       # any of: bold italic underline (space or comma separated)
+```
+
+Entries you leave out keep the built-in colour. A bad colour, a bad style or an unknown key is reported (on standard
+error for the command line, in the server log otherwise) and the default is kept; it never stops the server.
+
+The file can be given in three ways:
+
+1. `--colors <file>` when starting the server (`java -jar goldie-1.0-lsp.jar --colors my-colors.properties`).
+2. The `colorsFile` initialization option of `initialize` (`"initializationOptions": { "colorsFile": "/path/colors.properties" }`),
+   which overrides `--colors` for that session. This is how an editor configuration can point at a per-user file.
+3. `--print-theme <vscode|neovim> --colors <file>` to turn it into editor settings, below.
+
+The colours in effect are also available to other tools with the custom request `goldie/highlightColors` (no
+parameters). It returns, for each category, `color`, `style`, `tokenType` and `tokenModifiers`, and the legend:
+
+```json
+{ "categories": { "nonterminal": { "color": "#1565C0", "style": [], "tokenType": "type", "tokenModifiers": [] }, ... },
+  "legend": { "tokenTypes": ["property", "type", ...], "tokenModifiers": ["declaration", "defaultLibrary"] } }
+```
+
+### Applying the colours in an editor
+
+**`--colors` on its own does not recolour anything**: the editor draws the colours from its theme, so something on the
+editor side has to put your colours there. For VS Code that is the extension below, which does it automatically; for
+other editors use `--print-theme` or colour the token types yourself.
+
+#### VS Code extension (automatic)
+
+`editors/vscode` is a small VS Code extension that starts the server with your colours file and, once the server is up,
+asks it for the colours (`goldie/highlightColors`) and writes them to your user setting
+`editor.semanticTokenColorCustomizations` for `[grm]` files. Changing the colours file or any `goldie.*` setting
+restarts the server and re-applies the colours.
+
+```
+mvn package                                   # builds target/goldie-1.0-lsp.jar
+cd editors/vscode && npm install              # the only dependency is vscode-languageclient
+npx @vscode/vsce package                      # makes goldie-grm-1.0.0.vsix; or press F5 in VS Code to try it from this folder
+code --install-extension goldie-grm-1.0.0.vsix
+```
+
+Then in the VS Code settings:
+
+| Setting | Meaning |
+|---|---|
+| `goldie.server.jar` | Path to `goldie-1.0-lsp.jar` (required) |
+| `goldie.colorsFile` | Path to your colours properties file; empty uses the built-in colours |
+| `goldie.applyColors` | `true` (default) writes the colours into your user settings; turn it off to manage `editor.semanticTokenColorCustomizations` yourself |
+| `goldie.server.java`, `goldie.server.args` | The `java` command and extra server arguments such as `["--verbose"]` |
+
+The command **Goldie: Apply Highlight Colors** re-applies the colours without restarting. The extension also registers
+the `grm` language for `*.grm` files with `!` / `!* *!` comments and bracket pairs. Its colour conversion is a plain
+function (`colors.js`) with Node tests: `npm test` in `editors/vscode`.
+
+#### Other editors
+
+Semantic highlighting must be on in the editor (it is on by default in VS Code and Neovim 0.9+ when the server
+advertises it). To colour the tokens with your file, print the settings and paste them into your configuration:
+
+```
+java -jar goldie-1.0-lsp.jar --colors docs/goldie-lsp-colors.properties --print-theme vscode
+java -jar goldie-1.0-lsp.jar --colors docs/goldie-lsp-colors.properties --print-theme neovim --language-id gold
+```
+
+* **VS Code**: prints a `settings.json` fragment, `"[grm]": { "editor.semanticTokenColorCustomizations": { "rules": {
+  "type": { "foreground": "#1565C0" }, "enum:defaultLibrary": {...}, ... } } }`. The key in brackets is the language id
+  of your `.grm` files (`--language-id`).
+* **Neovim**: prints Lua, one `vim.api.nvim_set_hl(0, "@lsp.type.type.gold", { fg = "#1565C0" })` per category, for the
+  filetype given with `--language-id`. Neovim has no alpha channel, so `#RRGGBBAA` colours are written as `#RRGGBB`.
+* **Other editors** (Helix, Emacs, Sublime, IntelliJ): colour the token types of the table above in the editor's theme
+  (the `type`, `enum`, `variable`, `string`, `regexp`, `operator`, `comment` and `property` scopes), or read the
+  values from `goldie/highlightColors`.
+
 ## Design decisions
 
 These points were not specified, so they follow from the existing code:
@@ -162,7 +269,15 @@ These points were not specified, so they follow from the existing code:
 * **Compiling is debounced by the message queue.** After a `didChange`, diagnostics are published only when no more input is
   waiting, and always before the next request, so a burst of keystrokes compiles once.
 * **One file at a time.** A `.grm` has no imports, so there is no workspace index; each open document is independent.
-* **Not included:** hover, formatting, semantic tokens, code actions (the compiler's `suggestion` could become quick
+* **Highlighting uses the same index as navigation**, not the compiler, so it works while the file has errors. A set
+  that the file does not define but GOLD does (`{Letter}`) is `builtinSet`; a set the file defines with the same name wins.
+  Unquoted terminal text is a `terminal` where it is defined or used in a rule and a `literal` anywhere else.
+* **Colours are not in the token stream.** The legend is fixed (it does not change with the colour file), so the file
+  can be changed without clients having to re-read capabilities. Only `full` and `range` are offered; `delta` would
+  save little for files this small.
+* **A bad colour file never stops the server** (see above); an explicit `--colors` file that cannot be read does stop
+  the command, because there is no editor yet to show the problem to.
+* **Not included:** hover, formatting, code actions (the compiler's `suggestion` could become quick
   fixes later) and `textDocument/documentSymbol`.
 
 ## Code
@@ -170,4 +285,5 @@ These points were not specified, so they follow from the existing code:
 All of it is in `com.github.rnapoles.jgoldie.lsp`: `LspMain` (entry point of the jar), `tools/LspCommand` (the options; also `goldie lsp`), `LspLauncher` (stdio or TCP), `LspBanner`, `LspServer` (lifecycle and routing),
 `LspTransport` (`Content-Length` framing), `Json`, `Positions`, `GrammarDocument` (the index) and one provider per
 feature: `DiagnosticsProvider`, `DefinitionProvider` (definition and references), `RenameProvider`,
-`CompletionProvider`. Each has its own test file under `src/test/java/.../lsp`.
+`CompletionProvider`, `HighlightProvider` (semantic tokens), with `HighlightCategory`, `HighlightColors` (the colour file)
+and `ThemePrinter`. Each has its own test file under `src/test/java/.../lsp`.

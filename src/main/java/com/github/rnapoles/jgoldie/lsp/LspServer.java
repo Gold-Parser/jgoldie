@@ -3,6 +3,7 @@ package com.github.rnapoles.jgoldie.lsp;
 import com.github.rnapoles.jgoldie.GoldieInfo;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -12,7 +13,7 @@ import java.util.Set;
 
 /**
  * A Language Server for GOLD grammar ({@code .grm}) files: diagnostics, go to definition, find references, rename and
- * completion. It speaks JSON-RPC 2.0 over a {@link LspTransport} and handles one message at a time, so it needs no
+ * completion and syntax highlighting (semantic tokens). It speaks JSON-RPC 2.0 over a {@link LspTransport} and handles one message at a time, so it needs no
  * locking.
  *
  * <p><b>Decisions:</b> documents are synchronised in full (the client sends the whole text on each change; grammars
@@ -39,6 +40,8 @@ public final class LspServer {
     private final DefinitionProvider definitions = new DefinitionProvider();
     private final RenameProvider renames = new RenameProvider();
     private final CompletionProvider completions = new CompletionProvider();
+    private final HighlightProvider highlights = new HighlightProvider();
+    private HighlightColors colors;
     private final Map<String, Document> documents = new HashMap<>();
     private final Set<String> pendingDiagnostics = new LinkedHashSet<>();
     private State state = State.CREATED;
@@ -49,9 +52,18 @@ public final class LspServer {
 
     /** @param verbose log every message received and sent (method or response id) to {@code log} */
     public LspServer(LspTransport transport, PrintStream log, boolean verbose) {
+        this(transport, log, verbose, HighlightColors.defaults());
+    }
+
+    /**
+     * @param colors the highlight colours to report; a client can replace them with the {@code colorsFile}
+     *               initialization option
+     */
+    public LspServer(LspTransport transport, PrintStream log, boolean verbose, HighlightColors colors) {
         this.transport = transport;
         this.log = log;
         this.verbose = verbose;
+        this.colors = colors;
     }
 
     /** Serves until {@code exit} or the end of the input. @return the process exit code: 0 after a clean shutdown, else 1 */
@@ -138,6 +150,7 @@ public final class LspServer {
                 throw new ResponseError(INVALID_REQUEST, "The server is already initialized");
             }
             state = State.INITIALIZED;
+            applyColorsOption(params);
             return initializeResult();
         }
         if (state == State.CREATED) {
@@ -176,6 +189,20 @@ public final class LspServer {
                 Target t = target(params);
                 yield completions.complete(t.doc.analysis, t.offset);
             }
+            case "textDocument/semanticTokens/full" -> {
+                Target t = target(params);
+                yield Json.obj("data", highlights.tokens(t.doc.analysis));
+            }
+            case "textDocument/semanticTokens/range" -> {
+                Target t = target(params);
+                Positions p = t.doc.analysis.positions();
+                int from = p.offset(Json.integer(params, 0, "range", "start", "line"),
+                        Json.integer(params, 0, "range", "start", "character"));
+                int to = p.offset(Json.integer(params, 0, "range", "end", "line"),
+                        Json.integer(params, 0, "range", "end", "character"));
+                yield Json.obj("data", highlights.tokens(t.doc.analysis, from, to));
+            }
+            case "goldie/highlightColors" -> highlightColors();
             default -> throw new ResponseError(METHOD_NOT_FOUND, "Method not supported: " + method);
         };
     }
@@ -208,9 +235,37 @@ public final class LspServer {
                 "definitionProvider", true,
                 "referencesProvider", true,
                 "renameProvider", Json.obj("prepareProvider", true),
-                "completionProvider", Json.obj("triggerCharacters", List.of("<", "{", "\""), "resolveProvider", false));
+                "completionProvider", Json.obj("triggerCharacters", List.of("<", "{", "\""), "resolveProvider", false),
+                "semanticTokensProvider", Json.obj("legend", HighlightProvider.legend(), "range", true, "full", true));
         return Json.obj("capabilities", capabilities,
                 "serverInfo", Json.obj("name", "goldie-lsp", "version", GoldieInfo.VERSION));
+    }
+
+    /** The {@code colorsFile} initialization option replaces the colours given when the server was started. */
+    private void applyColorsOption(Object params) {
+        String file = Json.string(params, "initializationOptions", "colorsFile");
+        if (file == null || file.isBlank()) {
+            return;
+        }
+        try {
+            HighlightColors loaded = HighlightColors.load(Path.of(file));
+            loaded.warnings().forEach(w -> log.println("colorsFile " + file + ": " + w));
+            colors = loaded;
+        } catch (IOException | RuntimeException e) {
+            log.println("Cannot read colorsFile " + file + ": " + e.getMessage() + " (keeping the current colours)");
+        }
+    }
+
+    /** The custom request {@code goldie/highlightColors}: the look of each category and how it is sent as a token. */
+    private Map<String, Object> highlightColors() {
+        Map<String, Object> categories = new java.util.LinkedHashMap<>();
+        for (HighlightCategory c : HighlightCategory.values()) {
+            HighlightColors.Look look = colors.look(c);
+            categories.put(c.key(), Json.obj("color", look.color(), "style", look.styles(),
+                    "tokenType", c.tokenType(),
+                    "tokenModifiers", c.modifier() == null ? List.of() : List.of(c.modifier())));
+        }
+        return Json.obj("categories", categories, "legend", HighlightProvider.legend());
     }
 
     // ---- notifications -------------------------------------------------------------------------

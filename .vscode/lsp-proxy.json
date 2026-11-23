@@ -1,0 +1,7 @@
+[
+  {
+    "languageId": "Gold",
+    "command": "java -jar C:\\Programas\\editors\\rj-texted\\tools\\goldie-1.0-lsp.jar --colors C:\\Programas\\editors\\rj-texted\\tools\\goldie-lsp-colors.properties",
+    "fileExtensions": [".grm"]
+  }
+]

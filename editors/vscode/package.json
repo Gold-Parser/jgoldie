@@ -1,0 +1,54 @@
+{
+  "name": "goldie-grm",
+  "displayName": "Goldie GOLD Grammar",
+  "description": "Language support for GOLD grammar (.grm) files through the Goldie language server: diagnostics, go to definition, rename, completion and syntax highlighting with your own colours.",
+  "version": "1.0.0",
+  "publisher": "goldie",
+  "license": "SEE LICENSE IN ../../NOTICE",
+  "engines": { "vscode": "^1.82.0", "node": ">=18" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      { "id": "grm", "aliases": ["GOLD Grammar", "grm"], "extensions": [".grm"], "configuration": "./language-configuration.json" }
+    ],
+    "commands": [
+      { "command": "goldie.applyColors", "title": "Goldie: Apply Highlight Colors" },
+      { "command": "goldie.restartServer", "title": "Goldie: Restart Language Server" }
+    ],
+    "configuration": {
+      "title": "Goldie",
+      "properties": {
+        "goldie.server.jar": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `goldie-<version>-lsp.jar` (build it with `mvn package`). Required."
+        },
+        "goldie.server.java": {
+          "type": "string",
+          "default": "java",
+          "markdownDescription": "The `java` command (Java 21 or newer)."
+        },
+        "goldie.server.args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "markdownDescription": "Extra arguments for the server, for example `[\"--verbose\"]`."
+        },
+        "goldie.colorsFile": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Properties file with the highlight colours, as HTML hex colours (see `docs/goldie-lsp-colors.properties`). Empty uses the built-in colours."
+        },
+        "goldie.applyColors": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Write the colours of the colours file into your user setting `editor.semanticTokenColorCustomizations` for `[grm]` files each time the server starts. Turn off to manage the colours yourself."
+        }
+      }
+    }
+  },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "vscode-languageclient": "^9.0.1" }
+}
