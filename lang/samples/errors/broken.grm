@@ -15,11 +15,10 @@
 ! ====================================================================
 
 "Name"         = 'Broken'
-"Start Symbol" = <Start>
+"Strat Symbol" = <Start>
 
 Number = {Digit}+
 Unused = {Letter}+
 Bad    = {#0}
 
-<Start> ::= Number Bad
-!<Missing>
+<Start> ::= Number <Missing>

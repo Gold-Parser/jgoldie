@@ -557,6 +557,11 @@ or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unes
 a grammar with a conflict and one with errors) and a walk-through of `parse`, `grmc`, `lex`, `lint` and `--report`: see
 [lang/samples/README.md](lang/samples/README.md).
 
+## fmt
+
+`goldie fmt lang/calc.grm` prints a formatted grammar (`--write` rewrites files, `--check` is for CI). It only changes white space: it lines up
+`=` and `::=`, puts continuation bars under them and keeps comments. See [docs/formatter.md](docs/formatter.md).
+
 ## Language server
 
 `java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors, go to definition,

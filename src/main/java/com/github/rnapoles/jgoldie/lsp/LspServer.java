@@ -185,6 +185,10 @@ public final class LspServer {
                 }
                 yield rename(() -> renames.rename(t.doc.analysis, t.uri, t.offset, newName));
             }
+            case "textDocument/formatting" -> {
+                Target t = target(params);
+                yield format(t.doc);
+            }
             case "textDocument/completion" -> {
                 Target t = target(params);
                 yield completions.complete(t.doc.analysis, t.offset);
@@ -205,6 +209,21 @@ public final class LspServer {
             case "goldie/highlightColors" -> highlightColors();
             default -> throw new ResponseError(METHOD_NOT_FOUND, "Method not supported: " + method);
         };
+    }
+
+    /** One edit that replaces the whole text, or none if it is already formatted. */
+    private static Object format(Document doc) {
+        String formatted;
+        try {
+            formatted = new com.github.rnapoles.jgoldie.format.GrammarFormatter().format(doc.text);
+        } catch (com.github.rnapoles.jgoldie.format.FormatException e) {
+            throw new ResponseError(REQUEST_FAILED, e.getMessage());
+        }
+        if (formatted.equals(doc.text)) {
+            return List.of();
+        }
+        Positions positions = doc.analysis.positions();
+        return List.of(Json.obj("range", positions.range(0, doc.text.length()), "newText", formatted));
     }
 
     private static Object rename(java.util.function.Supplier<Object> action) {
@@ -234,6 +253,7 @@ public final class LspServer {
                 "textDocumentSync", Json.obj("openClose", true, "change", 1),
                 "definitionProvider", true,
                 "referencesProvider", true,
+                "documentFormattingProvider", true,
                 "renameProvider", Json.obj("prepareProvider", true),
                 "completionProvider", Json.obj("triggerCharacters", List.of("<", "{", "\""), "resolveProvider", false),
                 "semanticTokensProvider", Json.obj("legend", HighlightProvider.legend(), "range", true, "full", true));

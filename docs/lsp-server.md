@@ -10,6 +10,7 @@ grammar files. It gives any LSP-capable editor:
 | Find references | `textDocument/references` | Every definition and use of the name under the cursor |
 | Rename | `textDocument/prepareRename`, `textDocument/rename` | Renames a nonterminal, set or terminal everywhere in the file |
 | Completion | `textDocument/completion` | Context-sensitive, see below |
+| Format document | `textDocument/formatting` | The same formatter as `goldie fmt` ([docs/formatter.md](formatter.md)); one edit for the whole text, none if already formatted |
 | Syntax highlighting | `textDocument/semanticTokens/full`, `.../range` | Marks every name, literal, operator and comment with a token type; colours are configurable, see [Syntax highlighting](#syntax-highlighting) |
 
 ## Build and launch
@@ -277,7 +278,7 @@ These points were not specified, so they follow from the existing code:
   save little for files this small.
 * **A bad colour file never stops the server** (see above); an explicit `--colors` file that cannot be read does stop
   the command, because there is no editor yet to show the problem to.
-* **Not included:** hover, formatting, code actions (the compiler's `suggestion` could become quick
+* **Not included:** hover, range formatting, code actions (the compiler's `suggestion` could become quick
   fixes later) and `textDocument/documentSymbol`.
 
 ## Code
