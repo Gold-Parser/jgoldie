@@ -1,0 +1,21 @@
+! ====================================================================
+! Dangling else - a grammar with a conflict, and how to read it
+!
+!   goldie grmc lang/samples/dangling-else.grm --report
+!   goldie grmc lang/samples/dangling-else-fixed.grm --report
+!
+! 'if a then if b then s else s' has two parses: the else can belong to
+! the inner or the outer if. The LALR table cannot decide between
+! "shift else" and "reduce <If>", which is a shift-reduce conflict.
+! --report writes <output>.report.txt with the state, the items, and a
+! shortest input that triggers it.
+! ====================================================================
+
+"Name"         = 'Dangling else (ambiguous)'
+"Start Symbol" = <Stmt>
+
+<Stmt> ::= 'if' Id 'then' <Stmt>
+        |  'if' Id 'then' <Stmt> 'else' <Stmt>
+        |  Id
+
+Id = {Letter}+

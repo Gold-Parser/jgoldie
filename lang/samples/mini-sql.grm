@@ -1,0 +1,45 @@
+! ====================================================================
+! Mini SQL - case-insensitive keywords
+!
+!   goldie parse lang/samples/query.sql --lang=lang/samples/mini-sql.grm --pretty
+!
+! "Case Sensitive" = False makes every terminal match any capitalisation,
+! so SELECT, select and Select are the same keyword.
+! ====================================================================
+
+"Name"           = 'Mini SQL'
+"Version"        = '1.0'
+"Case Sensitive" = False
+"Start Symbol"   = <Query>
+
+! A single quote is awkward to write in a pattern, so use its code point: {#39}.
+{String Ch} = {Printable} - {#39}
+
+Identifier = {Letter} {Alphanumeric}*
+Number     = {Digit}+
+String     = {#39} {String Ch}* {#39}
+
+<Query>   ::= 'select' <Columns> 'from' Identifier <Where>
+
+<Columns> ::= '*'
+           |  <Column List>
+
+<Column List> ::= <Column List> ',' Identifier
+               |  Identifier
+
+<Where>   ::= 'where' <Or>
+           |
+
+<Or>      ::= <Or> 'or' <And>
+           |  <And>
+
+<And>     ::= <And> 'and' <Compare>
+           |  <Compare>
+
+<Compare> ::= <Operand> <Op> <Operand>
+
+<Op>      ::= '=' | '<>' | '<' | '<=' | '>' | '>='
+
+<Operand> ::= Identifier
+           |  Number
+           |  String

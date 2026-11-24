@@ -1,0 +1,39 @@
+! ====================================================================
+! Character codes - sets written as code points
+!
+!   goldie lex lang/samples/charcodes.txt --lang lang/samples/charcodes.grm
+!
+!   {#65}          one character, decimal      ('A')
+!   {&41}          one character, hexadecimal  ('A')
+!   {#65 .. #70}   a range, decimal            ('A' to 'F')
+!   {&41 .. &46}   a range, hexadecimal
+!   {&2C, &2E}     a list of codes and ranges
+!
+! Each single code is 1..55295 or 56320..65519 (&1..&D7FF, &DC00..&FFEF).
+! Mixing bases ({#65 .. &46}) works but is confusing; avoid it.
+! ====================================================================
+
+"Name"              = 'Character codes'
+"Version"           = '1.0'
+"Character Mapping" = 'Unicode'
+"Start Symbol"      = <Items>
+
+{Hex Digit}   = {&30 .. &39} + {&41 .. &46} + {&61 .. &66}
+{Greek Lower} = {&3B1 .. &3C9}
+{Vowel}       = {#65} + {#69} + {#73} + {#79} + {#85}
+{Mark}        = {&2C, &2E, #33}
+
+Hex       = '0x' {Hex Digit}+
+Greek     = {Greek Lower}+
+Copyright = {#169}
+Vowels    = {Vowel}+
+Mark      = {Mark}
+
+<Items> ::= <Items> <Item>
+         |  <Item>
+
+<Item>  ::= Hex
+         |  Greek
+         |  Copyright
+         |  Vowels
+         |  Mark

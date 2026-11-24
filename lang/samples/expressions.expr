@@ -1,0 +1,4 @@
+/* A few expressions
+   across two lines */
+2 + 3 * (x - 1.5)   // precedence and parentheses
+  + -sqrt(16) ^ 2 ^ 3  // unary minus, right-associative power

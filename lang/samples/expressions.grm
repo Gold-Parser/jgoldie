@@ -1,0 +1,54 @@
+! ====================================================================
+! Expressions - operator precedence, comments, functions
+!
+!   goldie parse lang/samples/expressions.expr --lang=lang/samples/expressions.grm --pretty
+!   goldie lex   lang/samples/expressions.grm --text "2 * (x + 1) // note"
+!
+! Precedence comes from the rule levels: the deeper the rule, the tighter
+! it binds. Left recursion (<Expr> ::= <Expr> '+' <Term>) gives left
+! associativity; right recursion (<Power> ::= <Unary> '^' <Power>) gives
+! right associativity, so 2^3^2 is 2^(3^2).
+! ====================================================================
+
+"Name"         = 'Expressions'
+"Version"      = '1.0'
+"Start Symbol" = <Expr>
+
+! Comments are skipped by the lexer. 'Comment Line' runs to the end of the
+! line; 'Comment Start' ... 'Comment End' may span lines (and nest).
+Comment Line  = '//'
+Comment Start = '/*'
+Comment End   = '*/'
+
+{Id Head} = {Letter} + [_]
+{Id Tail} = {Alphanumeric} + [_]
+
+Identifier = {Id Head}{Id Tail}*
+Integer    = {Digit}+
+Float      = {Digit}+ '.' {Digit}+
+
+<Expr>  ::= <Expr> '+' <Term>
+         |  <Expr> '-' <Term>
+         |  <Term>
+
+<Term>  ::= <Term> '*' <Power>
+         |  <Term> '/' <Power>
+         |  <Power>
+
+<Power> ::= <Unary> '^' <Power>
+         |  <Unary>
+
+<Unary> ::= '-' <Unary>
+         |  <Atom>
+
+<Atom>  ::= Integer
+         |  Float
+         |  Identifier
+         |  Identifier '(' <Args> ')'
+         |  '(' <Expr> ')'
+
+<Args>  ::= <Arg List>
+         |
+
+<Arg List> ::= <Arg List> ',' <Expr>
+            |  <Expr>

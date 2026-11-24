@@ -1,0 +1,23 @@
+! ====================================================================
+! Dangling else - the conflict removed
+!
+!   goldie grmc lang/samples/dangling-else-fixed.grm --report
+!
+! Splitting statements into <Matched> (every if has an else) and
+! <Open> (some if has none) makes an else always belong to the nearest
+! unmatched if, and the conflict disappears.
+! ====================================================================
+
+"Name"         = 'Dangling else (fixed)'
+"Start Symbol" = <Stmt>
+
+<Stmt>    ::= <Matched>
+           |  <Open>
+
+<Matched> ::= 'if' Id 'then' <Matched> 'else' <Matched>
+           |  Id
+
+<Open>    ::= 'if' Id 'then' <Stmt>
+           |  'if' Id 'then' <Matched> 'else' <Open>
+
+Id = {Letter}+

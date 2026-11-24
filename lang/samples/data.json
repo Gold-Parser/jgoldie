@@ -1,0 +1,6 @@
+{
+  "name": "Goldie",
+  "version": 1.5,
+  "tags": ["parser", "gold", "java"],
+  "nested": { "ok": true, "none": null, "escape": "a\tbé" }
+}

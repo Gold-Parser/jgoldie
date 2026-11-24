@@ -1,0 +1,21 @@
+! ====================================================================
+! Greeting - the smallest useful grammar
+!
+!   goldie parse lang/samples/greeting.txt --lang=lang/samples/greeting.grm --pretty
+!
+! Accepts:  Hello World!     hello Goldie!
+! ====================================================================
+
+"Name"         = 'Greeting'
+"Version"      = '1.0'
+"About"        = 'One terminal, one rule: the minimum a grammar needs'
+"Start Symbol" = <Greeting>
+
+! A terminal is a name = pattern. {Letter} is a built-in character set;
+! "+" means one or more.
+Word = {Letter}+
+
+! Rules start with <Name> ::= and list what the name is made of.
+! 'Hello' in quotes is a literal terminal. Case Sensitive is False by
+! default, so 'hello' and 'HELLO' match as well.
+<Greeting> ::= 'Hello' Word '!'

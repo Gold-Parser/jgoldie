@@ -551,6 +551,12 @@ comments and unrecognised text show their kind (`Whitespace (Whitespace)`, `Erro
 or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unescaped) or standard input. `-s` hides whitespace and comments,
 `--errors-only` shows just what could not be tokenized, `--no-eof` drops the EOF token. Exit code 1 if there were lexical errors.
 
+## Samples
+
+`lang/samples/` has small grammars with example inputs (expressions, JSON, an INI-like config, character codes, case-insensitive keywords,
+a grammar with a conflict and one with errors) and a walk-through of `parse`, `grmc`, `lex`, `lint` and `--report`: see
+[lang/samples/README.md](lang/samples/README.md).
+
 ## Language server
 
 `java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors, go to definition,

@@ -1,0 +1,43 @@
+! ====================================================================
+! Config - a line-oriented INI-like format (newlines matter)
+!
+!   goldie parse lang/samples/config.ini --lang=lang/samples/config.grm --pretty
+!
+! "Auto Whitespace" = False stops the compiler from creating a Whitespace
+! terminal that also swallows line breaks. We define our own that skips
+! only blanks and tabs, so NewLine can be a real token the rules use.
+! ====================================================================
+
+"Name"            = 'Config'
+"Version"         = '1.0'
+"Auto Whitespace" = False
+"Start Symbol"    = <File>
+
+{Blank}   = {Space} + {HT}
+{Key Ch}  = {Alphanumeric} + [_.-]
+{Str Ch}  = {Printable} - ["] + {Space}
+
+Whitespace   = {Blank}+
+NewLine      = {CR}{LF} | {CR} | {LF}
+Comment Line = ';'
+
+Key    = {Letter} {Key Ch}*
+Number = {Digit}+ ('.' {Digit}+)?
+String = '"' {Str Ch}* '"'
+
+<File>      ::= <Lines>
+
+<Lines>     ::= <Lines> <Line>
+             |  <Line>
+
+! A line is a statement followed by a line break, or just a line break
+! (blank lines and comment-only lines).
+<Line>      ::= <Statement> NewLine
+             |  NewLine
+
+<Statement> ::= '[' Key ']'
+             |  Key '=' <Value>
+
+<Value>     ::= Number
+             |  String
+             |  Key

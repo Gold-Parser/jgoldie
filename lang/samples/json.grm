@@ -1,0 +1,48 @@
+! ====================================================================
+! JSON - strings, numbers, nesting, and a hand-written Whitespace
+!
+!   goldie parse lang/samples/data.json --lang=lang/samples/json.grm --pretty
+!
+! JSON allows exactly four whitespace characters, so the grammar turns
+! the automatic Whitespace off and defines its own.
+! ====================================================================
+
+"Name"              = 'JSON'
+"Version"           = '1.0'
+"Case Sensitive"    = True
+"Character Mapping" = 'Unicode'
+"Auto Whitespace"   = False
+"Start Symbol"      = <Json>
+
+! Hexadecimal code points: {&09, &0A, &0D, &20} is tab, LF, CR and space.
+{Ws}        = {&09, &0A, &0D, &20}
+{Unescaped} = {&20 .. &FFFF} - ["\]
+{Digit 1-9} = {Digit} - [0]
+{Hex}       = {Digit} + [ABCDEFabcdef]
+
+Whitespace = {Ws}+
+Number     = '-'? ('0' | {Digit 1-9}{Digit}*) ('.' {Digit}+)? ([Ee] [+-]? {Digit}+)?
+String     = '"' ( {Unescaped} | '\' ( ["\/bfnrt] | 'u' {Hex}{Hex}{Hex}{Hex} ) )* '"'
+
+<Json>    ::= <Value>
+
+<Value>   ::= <Object>
+           |  <Array>
+           |  Number
+           |  String
+           |  'true'
+           |  'false'
+           |  'null'
+
+<Object>  ::= '{' <Members> '}'
+<Members> ::= <Member List>
+           |
+<Member List> ::= <Member List> ',' <Member>
+               |  <Member>
+<Member>  ::= String ':' <Value>
+
+<Array>   ::= '[' <Elements> ']'
+<Elements> ::= <Element List>
+            |
+<Element List> ::= <Element List> ',' <Value>
+                |  <Value>
