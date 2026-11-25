@@ -26,6 +26,23 @@ public final class GrammarDocument {
     /** The kinds of names a grammar defines. Names are case-insensitive, like in the compiler. */
     public enum Kind { NONTERMINAL, SET, TERMINAL }
 
+    /** What a definition in the file declares; {@code PARAMETER} is a {@code "Name" = value} line. */
+    public enum DefinitionKind { PARAMETER, NONTERMINAL, SET, TERMINAL }
+
+    /**
+     * One definition as a whole: a parameter line, a rule ({@code <A> ::= ...} with all its {@code |} lines), a set or a
+     * terminal. A nonterminal with several rule statements has several definitions.
+     *
+     * @param name      the name without delimiters ({@code Expr}, {@code Digit Set}, {@code Start Symbol})
+     * @param start     where the definition starts (its first token)
+     * @param end       where it ends (exclusive, its last token)
+     * @param nameStart where the name inside the head starts
+     * @param nameEnd   where it ends
+     * @param body      the text after the {@code =} or {@code ::=}, as written (may span lines)
+     */
+    public record Definition(DefinitionKind kind, String name, int start, int end, int nameStart, int nameEnd,
+                             String body) {}
+
     /**
      * A definition or use of a name.
      *
@@ -89,6 +106,7 @@ public final class GrammarDocument {
     private final List<Tok> toks = new ArrayList<>();
     private final List<Statement> statements = new ArrayList<>();
     private final List<Symbol> symbols = new ArrayList<>();
+    private final List<Definition> definitions = new ArrayList<>();
     private final List<int[]> commentRanges = new ArrayList<>();
 
     private GrammarDocument(String text) {
@@ -101,6 +119,7 @@ public final class GrammarDocument {
         doc.readTokens();
         doc.splitStatements();
         doc.collectSymbols();
+        doc.collectDefinitions();
         return doc;
     }
 
@@ -114,6 +133,58 @@ public final class GrammarDocument {
 
     public List<Symbol> symbols() {
         return symbols;
+    }
+
+    /** The definitions in file order. */
+    public List<Definition> definitions() {
+        return definitions;
+    }
+
+    /** The definition whose head names {@code symbol} at that place, or null if {@code symbol} is a use. */
+    public Definition definitionOf(Symbol symbol) {
+        for (Definition d : definitions) {
+            if (d.nameStart() == symbol.nameStart() && d.kind().name().equals(symbol.kind().name())) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    /** The text of a definition exactly as written, from its first to its last token. */
+    public String sourceOf(Definition d) {
+        return text.substring(d.start(), d.end());
+    }
+
+    /**
+     * The range to delete to remove a definition: its whole lines, when nothing else is on them, else just its text.
+     * A trailing blank line is removed with it so removing does not leave gaps.
+     */
+    public int[] removalRange(Definition d) {
+        int firstLine = positions.lineOf(d.start());
+        int lastLine = positions.lineOf(d.end());
+        int from = positions.lineStart(firstLine);
+        int to = lastLine + 1 < positions.lineCount() ? positions.lineStart(lastLine + 1) : text.length();
+        if (!text.substring(from, d.start()).isBlank() || !text.substring(d.end(), to).isBlank()) {
+            return new int[] {d.start(), d.end()};
+        }
+        int next = lastLine + 1;
+        if (next < positions.lineCount()) {
+            int nextEnd = next + 1 < positions.lineCount() ? positions.lineStart(next + 1) : text.length();
+            if (nextEnd > to && text.substring(to, nextEnd).isBlank()) {
+                to = nextEnd; // the blank line that separated this definition from the next one
+            }
+        }
+        return new int[] {from, to};
+    }
+
+    /** The token containing the offset (its end counts), or null. */
+    Tok tokenAt(int offset) {
+        for (Tok t : toks) {
+            if (t.kind != TokKind.NEWLINE && offset >= t.start && offset <= t.end) {
+                return t;
+            }
+        }
+        return null;
     }
 
     /** The significant tokens (no whitespace or comments), including line breaks; for syntax highlighting. */
@@ -334,6 +405,43 @@ public final class GrammarDocument {
     private static Symbol delimited(Kind kind, Tok t, boolean definition) {
         String inner = t.text.substring(1, t.text.length() - 1);
         return new Symbol(kind, inner, t.start + 1, t.end - 1, t.start, t.end, definition);
+    }
+
+    private void collectDefinitions() {
+        for (Statement s : statements) {
+            boolean defined = s.operatorIndex == s.headCount;
+            if (!defined) {
+                continue;
+            }
+            Tok first = s.tokens.get(0);
+            Tok last = s.tokens.get(s.tokens.size() - 1);
+            Tok operator = s.tokens.get(s.operatorIndex);
+            String body = text.substring(operator.end, last.end).strip();
+            TokKind head = s.headKind();
+            TokKind op = operator.kind;
+            if (head == TokKind.PARAMETER && op == TokKind.EQUALS) {
+                String name = parameterName(s);
+                definitions.add(new Definition(DefinitionKind.PARAMETER, name, first.start, last.end,
+                        first.start + 1, first.end - 1, body));
+            } else if (head == TokKind.NONTERMINAL && op == TokKind.RULE_OP) {
+                definitions.add(new Definition(DefinitionKind.NONTERMINAL, first.text.substring(1, first.text.length() - 1),
+                        first.start, last.end, first.start + 1, first.end - 1, body));
+            } else if (head == TokKind.SETNAME && op == TokKind.EQUALS) {
+                String inner = first.text.substring(1, first.text.length() - 1);
+                if (!inner.stripLeading().startsWith("#") && !inner.stripLeading().startsWith("&")) {
+                    definitions.add(new Definition(DefinitionKind.SET, inner, first.start, last.end,
+                            first.start + 1, first.end - 1, body));
+                }
+            } else if (head == TokKind.TERMINAL && op == TokKind.EQUALS && !first.text.startsWith("'")) {
+                Tok headLast = s.tokens.get(s.headCount - 1);
+                StringBuilder name = new StringBuilder();
+                for (int i = 0; i < s.headCount; i++) {
+                    name.append(i > 0 ? " " : "").append(s.tokens.get(i).text);
+                }
+                definitions.add(new Definition(DefinitionKind.TERMINAL, name.toString(), first.start, last.end,
+                        first.start, headLast.end, body));
+            }
+        }
     }
 
     // ---- context for completion ----------------------------------------------------------------

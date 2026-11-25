@@ -1,0 +1,24 @@
+"Name"           = 'Statements'
+"About"          = 'let statements and macro-style calls, to show syntax error reports'
+"Case Sensitive" = True
+"Start Symbol"   = <Program>
+
+{String Ch} = {Printable} - ["]
+
+Id     = {Letter}+
+String = '"' {String Ch}* '"'
+
+<Program>    ::= <Statements>
+
+<Statements> ::= <Statements> <Statement>
+               | <Statement>
+
+<Statement>  ::= let Id '=' Id '{' Id ':' Id '}' ';'
+               | Id '!' '(' <Args> ')' ';'
+
+<Args>       ::= <Args> ',' <Arg>
+               | <Arg>
+
+<Arg>        ::= String
+               | Id
+               | Id '.' Id

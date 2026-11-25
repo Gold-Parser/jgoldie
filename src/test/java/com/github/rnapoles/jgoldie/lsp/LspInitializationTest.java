@@ -47,7 +47,7 @@ class LspInitializationTest {
     void unknownRequestGetsMethodNotFound() {
         LspSession s = new LspSession();
         s.initialize();
-        int id = s.request("textDocument/hover", LspSession.textDocumentPosition(0, 0));
+        int id = s.request("textDocument/signatureHelp", LspSession.textDocumentPosition(0, 0));
         assertEquals(-32601, Json.integer(LspSession.responseTo(s.run(), id), 0, "error", "code"));
     }
 

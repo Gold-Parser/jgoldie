@@ -5,11 +5,14 @@ grammar files. It gives any LSP-capable editor:
 
 | Feature | LSP request | What it does |
 |---|---|---|
-| Squiggles | `textDocument/publishDiagnostics` | Syntax errors, undefined symbols and warnings from the grammar compiler, at the right range |
+| Squiggles | `textDocument/publishDiagnostics` | Syntax errors, undefined symbols and warnings from the grammar compiler, at the right range, plus [lint warnings](#lint-warnings) for a grammar that compiles |
 | Go to definition | `textDocument/definition` | `<Nonterminal>`, `{Set}` and terminal names jump to where they are defined (all rules of a nonterminal) |
 | Find references | `textDocument/references` | Every definition and use of the name under the cursor |
 | Rename | `textDocument/prepareRename`, `textDocument/rename` | Renames a nonterminal, set or terminal everywhere in the file |
 | Completion | `textDocument/completion` | Context-sensitive, see below |
+| Quick fixes | `textDocument/codeAction` | Applies the compiler's suggestion, fixes undefined names and the start symbol, removes unused definitions; see [Quick fixes](#quick-fixes) |
+| Hover | `textDocument/hover` | Rules, uses, FIRST/FOLLOW sets, set contents, character codes, parameter help; see [Hover](#hover) |
+| Outline | `textDocument/documentSymbol`, `workspace/symbol` | Every parameter, set, terminal and rule; search over the open grammars |
 | Format document | `textDocument/formatting` | The same formatter as `goldie fmt` ([docs/formatter.md](formatter.md)); one edit for the whole text, none if already formatted |
 | Syntax highlighting | `textDocument/semanticTokens/full`, `.../range` | Marks every name, literal, operator and comment with a token type; colours are configurable, see [Syntax highlighting](#syntax-highlighting) |
 
@@ -122,6 +125,61 @@ whose `activate` starts `new LanguageClient('goldie', { command: 'java', args: [
 
 **IntelliJ IDEA**: the *LSP4IJ* plugin can register a user-defined server with the command
 `java -jar /path/to/goldie-lsp.jar` and the file pattern `*.grm`.
+
+## Lint warnings
+
+When the grammar compiles, the checks of `goldie lint` also show as warnings, at the definition they are about:
+
+| `code` | Reported for | Tag |
+|---|---|---|
+| `unused-terminal` | a terminal no rule uses | Unnecessary (editors fade it) |
+| `unreachable-nonterminal` | a rule the start symbol cannot reach | Unnecessary |
+| `non-productive-nonterminal` | a nonterminal that derives no text (an error for the start symbol) | |
+| `unreduced-rule` | a rule the parser table never reduces | |
+| `left-recursion` | direct or indirect left recursion | off by default |
+
+Direct left recursion is the normal way to write lists and expressions for an LALR parser, so `left-recursion` is **not**
+reported unless asked for. The client chooses with `initializationOptions` of the `initialize` request:
+
+```json
+{ "lint": true, "lintInclude": ["left-recursion"], "lintSkip": ["never-reduced"] }
+```
+
+`lint: false` turns all lint warnings off; `lintInclude` adds checks to the default ones and `lintSkip` removes checks
+(the names of `goldie lint --skip`: `unused-terminal`, `unreachable`, `non-productive`, `left-recursion`, `never-reduced`).
+Compiler errors and warnings are always reported.
+
+## Quick fixes
+
+The client sends back the diagnostics at the cursor and the server answers with `quickfix` actions:
+
+| Diagnostic | Fixes offered |
+|---|---|
+| Syntax error with a suggestion (`remove \`)\``, `add \`>\` here`) | The suggestion itself, marked as the preferred fix |
+| `Nonterminal '<X>' is used in a rule but is never defined` | *Change to* up to three similarly spelt rule names (every use is changed); *Create rule for '<X>'* appended at the end of the file |
+| `Character set is not defined: 'X'` | *Change to* a similar set (built-in ones included); *Create set '{X}'* |
+| `No start symbol specified` / `Invalid start symbol` | *Set the start symbol to* the closest rule name and to the first rule |
+| `unused-terminal` | *Remove the terminal*: its whole lines, and the blank line that separated it |
+| `unreachable-nonterminal` | *Remove the rules of '<X>'*: every rule statement of that name |
+
+When something else shares the line (a comment, another definition), only the definition's own text is removed.
+
+## Hover
+
+Markdown for what is under the cursor:
+
+* `<Nonterminal>`: its rules as written, how often it is used, and **First** and **Follow** (with *end of input*) when
+  the grammar compiled; *(can be empty)* if it derives nothing.
+* `{Set}`: its definition; for a built-in set the size and first ranges (`10 characters: U+0030 \`0\`–U+0039 \`9\``).
+* Terminal: its definition and uses.
+* Character codes `{#65}`, `{&41 .. &46}`, `{&09, &20}`: the characters they stand for.
+* `"Parameter"`: what it does.
+
+## Outline
+
+`textDocument/documentSymbol` returns one flat entry per definition in file order (parameter = property, nonterminal =
+class, set = enum, terminal = constant) with the start of the body as detail; a nonterminal with several rule statements
+has an entry for each. `workspace/symbol` searches the names (case-insensitive substring) in the documents that are open.
 
 ## Completion
 
@@ -278,13 +336,23 @@ These points were not specified, so they follow from the existing code:
   save little for files this small.
 * **A bad colour file never stops the server** (see above); an explicit `--colors` file that cannot be read does stop
   the command, because there is no editor yet to show the problem to.
-* **Not included:** hover, range formatting, code actions (the compiler's `suggestion` could become quick
-  fixes later) and `textDocument/documentSymbol`.
+* **Lint runs only on a grammar that compiles**, because the linter reads the compiled tables; the compiler's own
+  messages come first and are always shown. Left recursion is off by default (see [Lint warnings](#lint-warnings)).
+* **Fixes are computed from the document, not from message text**, except the two start-symbol messages and the
+  undefined-set message, which the compiler reports without a position of their own. A fix is offered only for a
+  diagnostic the client sends, so the editor decides what is relevant at the cursor. Similar names are found by edit
+  distance ignoring case (at most 1 to 3 edits depending on the length, three suggestions).
+* **FIRST and FOLLOW come from the last compile of the same text** and are left out while the grammar has errors.
+  A literal that looks like a name (`'a'`) is shown without quotes, because the compiled tables do not record which
+  terminals were literals.
+* **Workspace symbols cover open documents only**: `.grm` files have no imports, so there is no project index.
+* **Not included:** range formatting, semantic hover for terminals' regular expressions, and code actions that
+  need more than one file.
 
 ## Code
 
 All of it is in `com.github.rnapoles.jgoldie.lsp`: `LspMain` (entry point of the jar), `tools/LspCommand` (the options; also `goldie lsp`), `LspLauncher` (stdio or TCP), `LspBanner`, `LspServer` (lifecycle and routing),
 `LspTransport` (`Content-Length` framing), `Json`, `Positions`, `GrammarDocument` (the index) and one provider per
 feature: `DiagnosticsProvider`, `DefinitionProvider` (definition and references), `RenameProvider`,
-`CompletionProvider`, `HighlightProvider` (semantic tokens), with `HighlightCategory`, `HighlightColors` (the colour file)
+`CompletionProvider`, `HighlightProvider` (semantic tokens), `CodeActionProvider` (with `Similarity`), `HoverProvider` (with `FirstFollowSets`), `OutlineProvider`, with `HighlightCategory`, `HighlightColors` (the colour file)
 and `ThemePrinter`. Each has its own test file under `src/test/java/.../lsp`.

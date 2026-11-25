@@ -564,8 +564,8 @@ a grammar with a conflict and one with errors) and a walk-through of `parse`, `g
 
 ## Language server
 
-`java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors, go to definition,
-references, rename, completion and syntax highlighting with configurable colours for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
+`java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors and lint warnings, quick fixes, go to definition,
+references, rename, hover with FIRST/FOLLOW sets, outline and workspace symbols, completion and syntax highlighting with configurable colours for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
 Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md). A VS Code extension that applies your colours file is in `editors/vscode`.
 
 ## Conflict examples

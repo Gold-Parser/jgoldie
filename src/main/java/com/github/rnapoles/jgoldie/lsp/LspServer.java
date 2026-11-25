@@ -1,6 +1,8 @@
 package com.github.rnapoles.jgoldie.lsp;
 
 import com.github.rnapoles.jgoldie.GoldieInfo;
+import com.github.rnapoles.jgoldie.lint.GrammarLinter.Check;
+import com.github.rnapoles.jgoldie.model.Language;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
@@ -13,7 +15,7 @@ import java.util.Set;
 
 /**
  * A Language Server for GOLD grammar ({@code .grm}) files: diagnostics, go to definition, find references, rename and
- * completion and syntax highlighting (semantic tokens). It speaks JSON-RPC 2.0 over a {@link LspTransport} and handles one message at a time, so it needs no
+ * completion, syntax highlighting (semantic tokens), formatting, document and workspace symbols, hover and quick fixes. It speaks JSON-RPC 2.0 over a {@link LspTransport} and handles one message at a time, so it needs no
  * locking.
  *
  * <p><b>Decisions:</b> documents are synchronised in full (the client sends the whole text on each change; grammars
@@ -31,16 +33,20 @@ public final class LspServer {
 
     private enum State { CREATED, INITIALIZED, SHUT_DOWN }
 
-    private record Document(String text, int version, GrammarDocument analysis) {}
+    /** @param compiled the grammar compiled from {@code text}, once diagnostics ran for it; null if it did not compile */
+    private record Document(String text, int version, GrammarDocument analysis, Language compiled) {}
 
     private final LspTransport transport;
     private final PrintStream log;
     private final boolean verbose;
-    private final DiagnosticsProvider diagnostics = new DiagnosticsProvider();
+    private DiagnosticsProvider diagnostics = new DiagnosticsProvider();
     private final DefinitionProvider definitions = new DefinitionProvider();
     private final RenameProvider renames = new RenameProvider();
     private final CompletionProvider completions = new CompletionProvider();
     private final HighlightProvider highlights = new HighlightProvider();
+    private final OutlineProvider outline = new OutlineProvider();
+    private final HoverProvider hovers = new HoverProvider();
+    private final CodeActionProvider codeActions = new CodeActionProvider();
     private HighlightColors colors;
     private final Map<String, Document> documents = new HashMap<>();
     private final Set<String> pendingDiagnostics = new LinkedHashSet<>();
@@ -151,6 +157,7 @@ public final class LspServer {
             }
             state = State.INITIALIZED;
             applyColorsOption(params);
+            applyLintOption(params);
             return initializeResult();
         }
         if (state == State.CREATED) {
@@ -206,6 +213,25 @@ public final class LspServer {
                         Json.integer(params, 0, "range", "end", "character"));
                 yield Json.obj("data", highlights.tokens(t.doc.analysis, from, to));
             }
+            case "textDocument/documentSymbol" -> {
+                Document doc = document(params);
+                yield outline.documentSymbols(doc.analysis);
+            }
+            case "workspace/symbol" -> {
+                Map<String, GrammarDocument> open = new java.util.LinkedHashMap<>();
+                documents.forEach((uri, d) -> open.put(uri, d.analysis));
+                yield outline.workspaceSymbols(Json.string(params, "query"), open);
+            }
+            case "textDocument/hover" -> {
+                Target t = target(params);
+                yield hovers.hover(t.doc.analysis, t.offset, t.doc.compiled).orElse(null);
+            }
+            case "textDocument/codeAction" -> {
+                Document doc = document(params);
+                Object diagnostics = Json.get(params, "context", "diagnostics");
+                yield codeActions.actions(doc.analysis, Json.string(params, "textDocument", "uri"),
+                        diagnostics instanceof List<?> list ? list : List.of());
+            }
             case "goldie/highlightColors" -> highlightColors();
             default -> throw new ResponseError(METHOD_NOT_FOUND, "Method not supported: " + method);
         };
@@ -236,12 +262,18 @@ public final class LspServer {
 
     private record Target(String uri, Document doc, int offset) {}
 
-    private Target target(Object params) {
+    private Document document(Object params) {
         String uri = Json.string(params, "textDocument", "uri");
         Document doc = uri == null ? null : documents.get(uri);
         if (doc == null) {
             throw new ResponseError(INVALID_PARAMS, "Unknown document: " + uri);
         }
+        return doc;
+    }
+
+    private Target target(Object params) {
+        String uri = Json.string(params, "textDocument", "uri");
+        Document doc = document(params);
         int offset = doc.analysis.positions().offset(Json.integer(params, 0, "position", "line"),
                 Json.integer(params, 0, "position", "character"));
         return new Target(uri, doc, offset);
@@ -253,6 +285,10 @@ public final class LspServer {
                 "textDocumentSync", Json.obj("openClose", true, "change", 1),
                 "definitionProvider", true,
                 "referencesProvider", true,
+                "documentSymbolProvider", true,
+                "workspaceSymbolProvider", true,
+                "hoverProvider", true,
+                "codeActionProvider", Json.obj("codeActionKinds", List.of("quickfix")),
                 "documentFormattingProvider", true,
                 "renameProvider", Json.obj("prepareProvider", true),
                 "completionProvider", Json.obj("triggerCharacters", List.of("<", "{", "\""), "resolveProvider", false),
@@ -274,6 +310,41 @@ public final class LspServer {
         } catch (IOException | RuntimeException e) {
             log.println("Cannot read colorsFile " + file + ": " + e.getMessage() + " (keeping the current colours)");
         }
+    }
+
+    /**
+     * The initialization options {@code lint} (false turns the lint warnings off), {@code lintInclude} (check codes to
+     * add to the default ones, for example {@code left-recursion}) and {@code lintSkip} (codes to leave out, as in
+     * {@code goldie lint --skip}).
+     */
+    private void applyLintOption(Object params) {
+        Object options = Json.get(params, "initializationOptions");
+        if (options == null) {
+            return;
+        }
+        java.util.Set<Check> checks = new java.util.HashSet<>(DiagnosticsProvider.LintOptions.defaults().checks());
+        if (Json.get(options, "lintInclude") instanceof List<?> include) {
+            for (Object code : include) {
+                try {
+                    checks.add(Check.fromCode(String.valueOf(code)));
+                } catch (IllegalArgumentException e) {
+                    log.println("lintInclude: " + e.getMessage());
+                }
+            }
+        }
+        if (Json.get(options, "lintSkip") instanceof List<?> skip) {
+            for (Object code : skip) {
+                try {
+                    checks.remove(Check.fromCode(String.valueOf(code)));
+                } catch (IllegalArgumentException e) {
+                    log.println("lintSkip: " + e.getMessage());
+                }
+            }
+        }
+        if (Boolean.FALSE.equals(Json.get(options, "lint"))) {
+            checks.clear();
+        }
+        diagnostics = new DiagnosticsProvider(new DiagnosticsProvider.LintOptions(checks));
     }
 
     /** The custom request {@code goldie/highlightColors}: the look of each category and how it is sent as a token. */
@@ -324,7 +395,7 @@ public final class LspServer {
     }
 
     private void store(String uri, String text, int version) {
-        documents.put(uri, new Document(text, version, GrammarDocument.of(text)));
+        documents.put(uri, new Document(text, version, GrammarDocument.of(text), null));
         pendingDiagnostics.add(uri);
     }
 
@@ -332,7 +403,9 @@ public final class LspServer {
         for (String uri : new ArrayList<>(pendingDiagnostics)) {
             Document doc = documents.get(uri);
             if (doc != null) {
-                publish(uri, doc.version, diagnostics.diagnose(doc.text, uri));
+                DiagnosticsProvider.Analysis analysis = diagnostics.analyse(doc.text, uri);
+                documents.put(uri, new Document(doc.text, doc.version, doc.analysis, analysis.language()));
+                publish(uri, doc.version, analysis.diagnostics());
             }
         }
         pendingDiagnostics.clear();
