@@ -58,6 +58,13 @@ public final class LexCommand implements Command {
               -s, --significant     Hide whitespace and comments (what the parser would see)
               --errors-only         Print only the tokens the lexer could not recognise
               --no-eof              Don't print the final EOF token
+              -w, --watch           Lex again whenever the source or the language file changes, until Ctrl+C
+              --ext <ext>           With a folder: only lex files with this extension
+
+            A folder instead of a source file lexes every file in it (and its subfolders), each under
+            a '== file ==' header, then prints the totals; the exit code is 1 if any file has lexical
+            errors. Files with no language are skipped. With --watch, new and changed files are picked
+            up too, and --watch with --text re-lexes the text each time the grammar is saved.
             """;
 
     @Override public String name() { return "lex"; }
@@ -73,7 +80,7 @@ public final class LexCommand implements Command {
         try {
             options = new Options().flag("help", null).value("lang", "-l").value("lang-dir", null)
                     .value("text", "-e").flag("significant", "-s").flag("errors-only", null)
-                    .flag("no-eof", null).parse(args);
+                    .flag("no-eof", null).flag("watch", "-w").value("ext", null).parse(args);
         } catch (Options.UsageException e) {
             return ToolSupport.usageError(err, e.getMessage());
         }
@@ -96,21 +103,85 @@ public final class LexCommand implements Command {
             return ToolSupport.usageError(err, "Give either a source file or --text, not both.");
         }
         Path sourceFile = positionals.isEmpty() ? null : Path.of(positionals.get(0));
-        if (languageFile == null) {
-            if (sourceFile == null) {
-                return ToolSupport.usageError(err, "Must specify a language (.grm or .cgt file).");
+        boolean folder = sourceFile != null && java.nio.file.Files.isDirectory(sourceFile);
+        if (languageFile == null && sourceFile == null) {
+            return ToolSupport.usageError(err, "Must specify a language (.grm or .cgt file).");
+        }
+        boolean fromStdin = sourceFile == null && !options.isSet("text");
+        if (options.isSet("watch") && fromStdin) {
+            return ToolSupport.usageError(err, "--watch needs a source file, a folder or --text.");
+        }
+        if (options.isSet("watch") && sourceFile == null && languageFile == null) {
+            return ToolSupport.usageError(err, "--watch needs a language file to watch.");
+        }
+        Path explicitLanguage = languageFile;
+        Settings settings = new Settings(options, folder);
+        java.util.Set<Path> used = new java.util.LinkedHashSet<>();
+        java.util.function.IntSupplier once = () -> {
+            if (folder) {
+                return runFolder(sourceFile, explicitLanguage, settings, used, out, err);
             }
-            Path langDir = options.isSet("lang-dir")
-                    ? Path.of(options.get("lang-dir", "")) : LanguageLocator.defaultLangDir();
-            languageFile = LanguageLocator.inferFor(sourceFile, langDir);
-            if (!java.nio.file.Files.exists(languageFile)) {
-                Path grammar = LanguageLocator.inferGrammarFor(sourceFile, langDir);
-                if (java.nio.file.Files.exists(grammar)) {
-                    languageFile = grammar;
-                }
+            Path language = explicitLanguage != null ? explicitLanguage : languageFor(sourceFile, options);
+            used.add(language);
+            return runOne(language, sourceFile, settings, out, err);
+        };
+        if (!options.isSet("watch")) {
+            return once.getAsInt();
+        }
+        return WatchSupport.watch(once, () -> {
+            java.util.Set<Path> files = new java.util.LinkedHashSet<>(used);
+            if (folder) {
+                files.addAll(WatchSupport.testCases(sourceFile, options.get("ext", "")));
+            } else if (sourceFile != null) {
+                files.add(sourceFile);
+            }
+            return files;
+        }, out);
+    }
+
+    private record Settings(Options options, boolean folder) {}
+
+    /** The language for a source file when none was named: from --lang-dir and the file's extension. */
+    private static Path languageFor(Path sourceFile, Options options) {
+        Path langDir = options.isSet("lang-dir")
+                ? Path.of(options.get("lang-dir", "")) : LanguageLocator.defaultLangDir();
+        Path languageFile = LanguageLocator.inferFor(sourceFile, langDir);
+        if (!java.nio.file.Files.exists(languageFile)) {
+            Path grammar = LanguageLocator.inferGrammarFor(sourceFile, langDir);
+            if (java.nio.file.Files.exists(grammar)) {
+                languageFile = grammar;
             }
         }
+        return languageFile;
+    }
 
+    /** Lexes every file in a folder: a header and the tokens of each, then the totals. */
+    private int runFolder(Path folder, Path explicitLanguage, Settings settings, java.util.Set<Path> used,
+                          PrintStream out, PrintStream err) {
+        int clean = 0;
+        int failed = 0;
+        int skipped = 0;
+        for (Path testCase : WatchSupport.testCases(folder, settings.options().get("ext", ""))) {
+            Path language = explicitLanguage != null ? explicitLanguage : languageFor(testCase, settings.options());
+            if (!java.nio.file.Files.exists(language)) {
+                out.println("== " + testCase + " == skipped, no language found: " + language);
+                skipped++;
+                continue;
+            }
+            used.add(language);
+            out.println("== " + testCase + " ==");
+            if (runOne(language, testCase, settings, out, err) == 0) {
+                clean++;
+            } else {
+                failed++;
+            }
+        }
+        out.println("%d clean, %d with lexical errors, %d skipped".formatted(clean, failed, skipped));
+        return failed == 0 ? 0 : 1;
+    }
+
+    private int runOne(Path languageFile, Path sourceFile, Settings settings, PrintStream out, PrintStream err) {
+        Options options = settings.options();
         try {
             Language language = loadLanguage(languageFile, err);
             if (language == null) {

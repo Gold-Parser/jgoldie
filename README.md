@@ -23,6 +23,9 @@ java -jar target/goldie-1.0.jar dumpcgt lang/calc.cgt
 java -jar target/goldie-1.0.jar inspect-cgt lang/calc.cgt          # every record as a tree
 java -jar target/goldie-1.0.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
 java -jar target/goldie-1.0.jar lex lang/calc.grm --text "1 + 2"      # list tokens with positions, no parsing
+java -jar target/goldie-1.0.jar parse tests/ --lang lang/calc.grm   # a folder: PASS/FAIL per file
+java -jar target/goldie-1.0.jar parse x.calc --lang lang/calc.grm --watch   # re-run on every save (Ctrl+C stops)
+java -jar target/goldie-1.0.jar lex lang/calc.grm --text "1 + 2" --watch    # re-lex when the grammar is saved
 java -jar target/goldie-1.0.jar lint lang/calc.grm                 # likely mistakes in a grammar
 echo "(1+2)*3" | java -jar target/goldie-1.0.jar calc
 java -jar target/goldie-1.0.jar generic-parse lang/valid_sample2.calc lang/calc.cgt

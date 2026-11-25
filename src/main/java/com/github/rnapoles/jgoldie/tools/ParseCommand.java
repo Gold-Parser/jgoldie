@@ -36,7 +36,7 @@ public final class ParseCommand implements Command {
     private static final String HELP = """
             Parses a source file according to a cgt file and saves the result.
 
-            Usage: goldie parse [options] source-file [options]
+            Usage: goldie parse [options] source-file-or-folder [options]
 
             Examples:
                 goldie parse lang/valid_sample2.calc
@@ -69,6 +69,14 @@ public final class ParseCommand implements Command {
                                 on stdout in this mode.
             --max-expected <n>  Name at most n expected tokens in a message; 0 names all (default: 10)
             --max-errors <n>    Stop after n errors (default: 100)
+
+            Live mode and test-case folders:
+            -w, --watch         Parse again whenever the source or the language file changes, until Ctrl+C
+            A folder instead of a source file checks every file in it (and its subfolders): one PASS /
+            FAIL line each, then the totals; the exit code is 1 if any failed. Nothing is saved, and
+            files with no language (see above) are skipped. With --watch, new and changed files are
+            picked up too.
+            --ext <ext>         Only check files with this extension (folders only)
             """;
 
     @Override public String name() { return "parse"; }
@@ -89,6 +97,7 @@ public final class ParseCommand implements Command {
                     .flag("pretty", "-p").value("type", "-t").flag("debug", null)
                     .flag("rich-diagnostics", null).flag("json-diagnostics", null)
                     .value("max-expected", null).value("max-errors", null)
+                    .flag("watch", "-w").value("ext", null)
                     .parse(args);
         } catch (Options.UsageException e) {
             return usageError(err, e.getMessage());
@@ -120,7 +129,38 @@ public final class ParseCommand implements Command {
         Mode mode = options.isSet("json-diagnostics") ? Mode.JSON
                 : options.isSet("rich-diagnostics") ? Mode.RICH : Mode.TEXT;
 
-        Path source = Path.of(options.positionals().get(0));
+        Path input = Path.of(options.positionals().get(0));
+        boolean folder = Files.isDirectory(input);
+        if (folder && (options.isSet("pto") || options.isSet("tko"))) {
+            return usageError(err, "--pto and --tko name one file, so they cannot be used with a folder.");
+        }
+        if (folder && mode == Mode.JSON) {
+            return usageError(err, "--json-diagnostics is for one file; a folder prints one report per file.");
+        }
+        Run run = new Run(options, type, new Reporting(mode, maxExpected, maxErrors), folder);
+        java.util.Set<Path> languagesUsed = new java.util.LinkedHashSet<>();
+        java.util.function.IntSupplier once = () -> folder
+                ? runFolder(input, run, languagesUsed, out, err)
+                : runFile(input, run, languagesUsed, out, err);
+        if (!options.isSet("watch")) {
+            return once.getAsInt();
+        }
+        return WatchSupport.watch(once, () -> {
+            java.util.Set<Path> files = new java.util.LinkedHashSet<>();
+            if (folder) {
+                files.addAll(WatchSupport.testCases(input, options.get("ext", "")));
+            } else {
+                files.add(input);
+            }
+            files.addAll(languagesUsed);
+            return files;
+        }, out);
+    }
+
+    /** What one invocation was asked to do, apart from which file. */
+    private record Run(Options options, String type, Reporting reporting, boolean folder) {}
+
+    private Path languageFor(Path source, Options options) {
         Path langDir = options.isSet("lang-dir") ? Path.of(options.get("lang-dir", "")) : LanguageLocator.defaultLangDir();
         Path langFile = options.isSet("lang") ? Path.of(options.get("lang", "")) : LanguageLocator.inferFor(source, langDir);
         if (!options.isSet("lang") && !Files.exists(langFile)) {
@@ -129,20 +169,54 @@ public final class ParseCommand implements Command {
                 langFile = grammarFile;
             }
         }
+        return langFile;
+    }
 
-        String treeOut = options.isSet("no-pt") ? "" : options.get("pto", source + ".pt." + type);
-        String tokensOut = options.isSet("no-tk") ? "" : options.get("tko", source + ".tk." + type);
+    /** Checks every test case in a folder (nothing is saved): one PASS or FAIL line each, then the totals. */
+    private int runFolder(Path folder, Run run, java.util.Set<Path> languagesUsed, PrintStream out, PrintStream err) {
+        List<Path> cases = WatchSupport.testCases(folder, run.options().get("ext", ""));
+        int passed = 0;
+        int failed = 0;
+        int skipped = 0;
+        for (Path testCase : cases) {
+            Path language = languageFor(testCase, run.options());
+            if (!Files.exists(language)) {
+                out.println("SKIP " + testCase + " (no language found: " + language + ")");
+                skipped++;
+                continue;
+            }
+            int code = runFile(testCase, run, languagesUsed, out, err);
+            out.println((code == 0 ? "PASS " : "FAIL ") + testCase);
+            if (code == 0) {
+                passed++;
+            } else {
+                failed++;
+            }
+        }
+        out.println("%d passed, %d failed, %d skipped".formatted(passed, failed, skipped));
+        return failed == 0 ? 0 : 1;
+    }
+
+    private int runFile(Path source, Run run, java.util.Set<Path> languagesUsed, PrintStream out, PrintStream err) {
+        Options options = run.options();
+        Reporting reporting = run.reporting();
+        String type = run.type();
+        Path langFile = languageFor(source, options);
+        languagesUsed.add(langFile);
+
+        String treeOut = options.isSet("no-pt") || run.folder() ? "" : options.get("pto", source + ".pt." + type);
+        String tokensOut = options.isSet("no-tk") || run.folder() ? "" : options.get("tko", source + ".tk." + type);
         TreeFormatter formatter = TreeFormatter.of(type, options.isSet("pretty"));
 
         // In JSON mode stdout carries only the JSON, so progress messages go nowhere.
-        PrintStream progress = mode == Mode.JSON ? new PrintStream(java.io.OutputStream.nullOutputStream()) : out;
+        PrintStream progress = reporting.mode() == Mode.JSON
+                ? new PrintStream(java.io.OutputStream.nullOutputStream()) : out;
         if (options.isSet("debug")) {
             progress.println("Input File: " + source);
             progress.println("Language File: " + langFile);
         }
 
         try {
-            Reporting reporting = new Reporting(mode, maxExpected, maxErrors);
             Language language = loadLanguage(langFile, reporting, out, err);
             if (language == null) {
                 return 1;
