@@ -252,7 +252,9 @@ public final class GrammarAstBuilder {
             nonTerminal = new NonTerminalDef();
             model.nonTerminals().put(name, nonTerminal);
         }
-        nonTerminal.rules().add(new RuleDef(model.nextRuleOrder()));
+        RuleDef first = new RuleDef(model.nextRuleOrder());
+        first.setLocation(token);
+        nonTerminal.rules().add(first);
         readHandles(token.child(3), nonTerminal);
     }
 
@@ -346,10 +348,16 @@ public final class GrammarAstBuilder {
     private void registerRules(Language grm) {
         handles.put(grm.ruleIdOf("<Handles>", "<Handles>", "<nl opt>", "|", "<Handle>"), ctx -> {
             readHandles(ctx.token().child(0), ctx.nonTerminal());
-            ctx.nonTerminal().rules().add(new RuleDef(model.nextRuleOrder()));
+            RuleDef alternative = new RuleDef(model.nextRuleOrder());
+            alternative.setLocation(ctx.token());
+            ctx.nonTerminal().rules().add(alternative);
+            locate(alternative, ctx.token().child(3));
             readHandles(ctx.token().child(3), ctx.nonTerminal());
         });
-        handles.put(grm.ruleIdOf("<Handles>", "<Handle>"), ctx -> readHandles(ctx.token().child(0), ctx.nonTerminal()));
+        handles.put(grm.ruleIdOf("<Handles>", "<Handle>"), ctx -> {
+            locate(currentRule(ctx.nonTerminal()), ctx.token().child(0));
+            readHandles(ctx.token().child(0), ctx.nonTerminal());
+        });
         handles.put(grm.ruleIdOf("<Handle>", "<Handle>", "<Symbol>"), ctx -> {
             readHandles(ctx.token().child(0), ctx.nonTerminal());
             readHandles(ctx.token().child(1), ctx.nonTerminal());
@@ -358,6 +366,13 @@ public final class GrammarAstBuilder {
         handles.put(grm.ruleIdOf("<Symbol>", "Terminal"), ctx -> readTerminalSymbol(ctx.token(), ctx.nonTerminal()));
         handles.put(grm.ruleIdOf("<Symbol>", "Nonterminal"), ctx -> currentRule(ctx.nonTerminal()).symbols()
                 .add(new RuleDef.SymbolRef(text.text(ctx.token().child(0)), true, ctx.token())));
+    }
+
+    /** Points the rule at its own symbols when it has any, keeping the wider location otherwise. */
+    private static void locate(RuleDef rule, Token handle) {
+        if (handle.span().endIndex() > handle.span().startIndex()) {
+            rule.setLocation(handle);
+        }
     }
 
     private void readHandles(Token token, NonTerminalDef nonTerminal) {

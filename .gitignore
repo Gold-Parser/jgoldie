@@ -4,5 +4,3 @@ target/
 *.pt.json
 *.tk.xml
 *.pt.xml
-*.cgt
-*.egt

@@ -12,6 +12,7 @@ public final class RuleDef {
 
     private final List<SymbolRef> symbols = new ArrayList<>();
     private final int sourceOrder;
+    private Token location;
 
     /** @param sourceOrder position of this rule among all rules in the grammar file (first is 0) */
     public RuleDef(int sourceOrder) {
@@ -20,6 +21,15 @@ public final class RuleDef {
 
     public List<SymbolRef> symbols() {
         return symbols;
+    }
+
+    /** The text of this alternative in the grammar source, for messages about the rule; may be null. */
+    public Token location() {
+        return location;
+    }
+
+    public void setLocation(Token location) {
+        this.location = location;
     }
 
     public int sourceOrder() {

@@ -59,7 +59,8 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
 
     @Override
     public String render(Diagnostic d) {
-        if (d.kind() == Diagnostic.Kind.GRAMMAR && d.span().line() != d.span().endLine()) {
+        String[] parts = d.kind() == Diagnostic.Kind.GRAMMAR ? d.message().split("\\R") : new String[0];
+        if (d.kind() == Diagnostic.Kind.GRAMMAR && (d.span().line() != d.span().endLine() || d.span().line() < 1)) {
             return renderWithoutExcerpt(d);
         }
         List<Label> labels = labelsOf(d);
@@ -68,7 +69,8 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
         String pad = " ".repeat(width);
 
         StringBuilder sb = new StringBuilder();
-        sb.append(d.severity().label()).append(": ").append(Messages.headline(d, expectedLimit)).append('\n');
+        sb.append(d.severity().label()).append(": ").append(parts.length > 0 ? parts[0].stripTrailing() : Messages.headline(d, expectedLimit))
+                .append('\n');
         SourceSpan main = labels.stream().filter(Label::primary).findFirst().orElse(labels.get(0)).span();
         sb.append(pad).append("--> ").append(d.file()).append(':').append(main.line()).append(':')
                 .append(main.column()).append('\n');
@@ -99,6 +101,9 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
             shown = line;
         }
 
+        if (parts.length > 1) {
+            appendNotes(sb, parts, pad);
+        }
         Diagnostic.Suggestion s = d.suggestion();
         if (s != null && labels.stream().noneMatch(l -> l.message().startsWith("help: "))) {
             sb.append(pad).append(" |\n");
@@ -129,24 +134,36 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
         String[] parts = d.message().split("\\R");
         StringBuilder sb = new StringBuilder();
         sb.append(d.severity().label()).append(": ").append(parts[0].stripTrailing()).append('\n');
-        sb.append(" --> ").append(d.file()).append('\n');
+        sb.append(" --> ").append(d.file());
+        if (d.span().line() >= 1) {
+            sb.append(':').append(d.span().line()).append(':').append(d.span().column());
+        }
+        sb.append('\n');
         if (parts.length > 1) {
             sb.append("  |\n");
-            // the notes keep their indentation relative to the least indented one
-            int common = Integer.MAX_VALUE;
-            for (int i = 1; i < parts.length; i++) {
-                String line = parts[i].stripTrailing();
-                if (!line.isEmpty()) {
-                    common = Math.min(common, line.length() - line.stripLeading().length());
-                }
-            }
-            for (int i = 1; i < parts.length; i++) {
-                String line = parts[i].stripTrailing();
-                String shown = line.isEmpty() ? "" : line.substring(Math.min(common, line.length()));
-                sb.append("  = ").append(i == 1 ? "note: " : "      ").append(shown).append('\n');
-            }
+            appendNotes(sb, parts, "");
         }
         return sb.toString();
+    }
+
+    /** Lines 1.. of {@code parts} as {@code = note:} lines, keeping their indentation relative to the least indented. */
+    private static void appendNotes(StringBuilder sb, String[] parts, String pad) {
+        int common = Integer.MAX_VALUE;
+        for (int i = 1; i < parts.length; i++) {
+            String line = parts[i].stripTrailing();
+            if (!line.isEmpty()) {
+                common = Math.min(common, line.length() - line.stripLeading().length());
+            }
+        }
+        if (!pad.isEmpty()) {
+            sb.append(pad).append(" |\n");
+        }
+        for (int i = 1; i < parts.length; i++) {
+            String line = parts[i].stripTrailing();
+            String shown = line.isEmpty() ? "" : line.substring(Math.min(common, line.length()));
+            sb.append(pad).append(pad.isEmpty() ? "  = " : " = ").append(i == 1 ? "note: " : "      ")
+                    .append(shown).append('\n');
+        }
     }
 
     // ---- what to underline ------------------------------------------------------------------------

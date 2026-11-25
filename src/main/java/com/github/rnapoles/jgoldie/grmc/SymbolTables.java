@@ -27,11 +27,15 @@ final class SymbolTables {
 
     private final List<Symbol> symbols = new ArrayList<>();
     private final List<Rule> rules = new ArrayList<>();
+    private final List<Token> ruleLocations = new ArrayList<>();
     private int firstNonTerminalId;
     private int startSymbolIndex;
 
     List<Symbol> symbols() { return symbols; }
     List<Rule> rules() { return rules; }
+
+    /** Where rule {@code id} is written in the grammar source; null if unknown. */
+    Token ruleLocation(int id) { return id >= 0 && id < ruleLocations.size() ? ruleLocations.get(id) : null; }
     /** The number of terminals (they all precede the non-terminals). */
     int terminalCount() { return firstNonTerminalId; }
     int startSymbolIndex() { return startSymbolIndex; }
@@ -149,6 +153,7 @@ final class SymbolTables {
                         : model.terminals().get(ref.name()).id());
             }
             rules.add(new Rule(p.lhs(), subSymbols));
+            ruleLocations.add(p.rule().location());
         }
     }
 }

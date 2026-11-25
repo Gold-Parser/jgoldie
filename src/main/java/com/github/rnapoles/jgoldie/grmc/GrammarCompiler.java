@@ -82,10 +82,11 @@ public final class GrammarCompiler {
         LalrResult lalr = timed("Generating LALR table", () -> new LalrGenerator(
                 tables.symbols(), tables.rules(), tables.startSymbolIndex(), SymbolTables.EOF,
                 tables.terminalCount(), options.goldCompatibility(), diagnostics, root,
-                id -> RuleText.of(tables.symbols(), tables.rules(), id), options.report()).generate());
+                id -> RuleText.of(tables.symbols(), tables.rules(), id), options.report())
+                .withRuleLocations(tables::ruleLocation).generate());
         timed("Checking for LALR reduce-reduce conflicts", () -> ReduceReduceChecker.check(
                 lalr.table(), tables.symbols(), id -> RuleText.of(tables.symbols(), tables.rules(), id),
-                diagnostics, root, lalr.analysis().orElse(null)));
+                diagnostics, root, lalr.analysis().orElse(null), tables::ruleLocation));
 
         if (diagnostics.hasErrors()) {
             throw failure(diagnostics);

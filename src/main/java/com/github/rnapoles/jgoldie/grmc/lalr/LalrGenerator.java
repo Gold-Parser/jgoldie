@@ -64,6 +64,7 @@ public final class LalrGenerator {
     private final Diagnostics diagnostics;
     private final Token errorLocation;
     private final IntFunction<String> ruleText;
+    private IntFunction<Token> ruleLocation = id -> null;
 
     private final List<List<Integer>> rulesBySymbol = new ArrayList<>();
     private BitSet[] firstTerminals;
@@ -318,7 +319,8 @@ public final class LalrGenerator {
                 int terminal = (int) (long) key;
                 StringBuilder rulesText = new StringBuilder();
                 ruleIds.forEach(ruleId -> rulesText.append("\n    ").append(ruleText.apply(ruleId)));
-                diagnostics.warning(errorLocation,
+                Token at = ruleLocation.apply(ruleIds.get(0));
+                diagnostics.warning(at != null ? at : errorLocation,
                         ("Shift-Reduce conflict, assuming shift:\n"
                                 + "  In LALR State #%s\n"
                                 + "  Either shift: %s\n"
@@ -327,6 +329,12 @@ public final class LalrGenerator {
                                         explainer.shiftReduce(stateId, terminal, ruleIds)));
             });
         }
+    }
+
+    /** Reports conflicts at the grammar rule involved instead of at the error location. */
+    public LalrGenerator withRuleLocations(IntFunction<Token> locations) {
+        this.ruleLocation = locations;
+        return this;
     }
 
     private void deriveLookaheads(List<State> states, Conflicts conflicts) {
