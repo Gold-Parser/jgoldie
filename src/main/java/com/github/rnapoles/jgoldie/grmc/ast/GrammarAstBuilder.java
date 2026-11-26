@@ -223,7 +223,7 @@ public final class GrammarAstBuilder {
         }
         if (!duplicate) {
             SymbolType type = typeForTerminalName(name);
-            model.terminals().put(name, new TerminalDef(true, type, readRegex(token.child(3))));
+            model.terminals().put(name, new TerminalDef(true, type, readRegex(token.child(3))).at(token.child(0)));
         }
     }
 
@@ -268,7 +268,7 @@ public final class GrammarAstBuilder {
         setExpressions.put(grm.ruleIdOf("<Set Exp>", "<Set Item>"), t -> readSetItem(t.child(0)));
         setExpressions.put(grm.ruleIdOf("<Set Item>", "SetLiteral"), t -> CharSet.of(text.text(t.child(0))));
         setExpressions.put(grm.ruleIdOf("<Set Item>", "SetName"),
-                t -> charSetResolver.resolve(text.text(t.child(0))));
+                t -> charSetResolver.resolve(text.text(t.child(0)), t.child(0)));
     }
 
     private CharSet readSetExpression(Token token) {
@@ -296,7 +296,7 @@ public final class GrammarAstBuilder {
         regexItems.put(grm.ruleIdOf("<Reg Exp Item>", "SetLiteral", "<Kleene Opt>"),
                 t -> new RegexItem(new RegexItem.Atom.SetLiteral(text.text(t.child(0))), readKleene(t.child(1))));
         regexItems.put(grm.ruleIdOf("<Reg Exp Item>", "SetName", "<Kleene Opt>"),
-                t -> new RegexItem(new RegexItem.Atom.SetName(text.text(t.child(0))), readKleene(t.child(1))));
+                t -> new RegexItem(new RegexItem.Atom.SetName(text.text(t.child(0)), t.child(0)), readKleene(t.child(1))));
         regexItems.put(grm.ruleIdOf("<Reg Exp Item>", "Terminal", "<Kleene Opt>"),
                 t -> new RegexItem(new RegexItem.Atom.Literal(text.text(t.child(0))), readKleene(t.child(1))));
         regexItems.put(grm.ruleIdOf("<Reg Exp Item>", "(", "<Reg Exp 2>", ")", "<Kleene Opt>"),
@@ -392,7 +392,7 @@ public final class GrammarAstBuilder {
 
         if (!model.terminals().contains(name)) {
             // A literal used directly in a rule defines a terminal that matches exactly that text.
-            model.terminals().put(name, new TerminalDef(false, SymbolType.TERMINAL, RegexAst.literal(name)));
+            model.terminals().put(name, new TerminalDef(false, SymbolType.TERMINAL, RegexAst.literal(name)).at(token.child(0)));
         }
         TerminalDef terminal = model.terminals().get(name);
         boolean reserved = name.equalsIgnoreCase("Comment Line")

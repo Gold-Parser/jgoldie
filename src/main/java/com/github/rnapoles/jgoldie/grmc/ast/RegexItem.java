@@ -11,8 +11,16 @@ public record RegexItem(Atom atom, Kleene kleene) {
         /** Any one character of an inline set, e.g. {@code [abc]}. */
         record SetLiteral(String chars) implements Atom {}
 
-        /** Any one character of a named set, e.g. {@code {Letter}}. */
-        record SetName(String name) implements Atom {}
+        /**
+         * Any one character of a named set, e.g. {@code {Letter}}.
+         *
+         * @param at where the name is written in the grammar, for error messages; null if unknown
+         */
+        record SetName(String name, com.github.rnapoles.jgoldie.token.Token at) implements Atom {
+            public SetName(String name) {
+                this(name, null);
+            }
+        }
 
         /** An exact string, e.g. {@code 'while'}. */
         record Literal(String text) implements Atom {}

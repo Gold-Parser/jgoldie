@@ -21,14 +21,20 @@ public final class CharSetResolver {
     }
 
     public CharSet resolve(String name) {
+        return resolve(name, null);
+    }
+
+    /** As {@link #resolve(String)}; problems are located at {@code at} (the set's name in the grammar) if given. */
+    public CharSet resolve(String name, Token at) {
+        Token where = at != null ? at : errorLocation;
         if (isCharCode(name)) {
-            return parseCharCode(name);
+            return parseCharCode(name, where);
         }
         CharSet set = definedSets.get(name);
         if (set != null) {
             return set;
         }
-        diagnostics.error(errorLocation, "Character set is not defined: '%s'".formatted(name));
+        diagnostics.error(where, "Character set is not defined: '%s'".formatted(name));
         return CharSet.EMPTY;
     }
 
@@ -41,23 +47,23 @@ public final class CharSetResolver {
      * Parses {@code #65}, {@code &41}, a range of those joined by {@code ..}, or a comma-separated list of
      * them such as {@code &09, &0A, #32 .. #40}, whose set is the union of its items.
      */
-    private CharSet parseCharCode(String text) {
+    private CharSet parseCharCode(String text, Token where) {
         if (text.indexOf(',') < 0) {
-            return parseCodeItem(text);
+            return parseCodeItem(text, where);
         }
         CharSet union = CharSet.EMPTY;
         for (String item : text.split(",", -1)) {
             if (item.isBlank()) {
-                diagnostics.error(errorLocation, "Invalid character constant: '%s'\nEmpty item in the list".formatted(text));
+                diagnostics.error(where, "Invalid character constant: '%s'\nEmpty item in the list".formatted(text));
                 return CharSet.EMPTY;
             }
-            union = union.union(parseCodeItem(item));
+            union = union.union(parseCodeItem(item, where));
         }
         return union;
     }
 
     /** One code or one range. */
-    private CharSet parseCodeItem(String text) {
+    private CharSet parseCodeItem(String text, Token where) {
         int dots = text.indexOf("..");
         if (dots >= 0 && text.length() - dots > 2) {
             Optional<Integer> first = parseCodePart(text.substring(0, dots));
@@ -65,17 +71,17 @@ public final class CharSetResolver {
             if (first.isPresent() && last.isPresent()) {
                 return CharSet.ofRange(Math.min(first.get(), last.get()), Math.max(first.get(), last.get()));
             }
-            diagnostics.error(errorLocation, "Invalid character range: '%s'".formatted(text));
+            diagnostics.error(where, "Invalid character range: '%s'".formatted(text));
             return CharSet.EMPTY;
         }
         Optional<Integer> single = parseCodePart(text);
         if (single.isPresent()) {
             if (!isValidCode(single.get())) {
-                return outOfRange(text);
+                return outOfRange(text, where);
             }
             return CharSet.ofCodePoints(single.get());
         }
-        diagnostics.error(errorLocation, "Invalid character constant: '%s'".formatted(text));
+        diagnostics.error(where, "Invalid character constant: '%s'".formatted(text));
         return CharSet.EMPTY;
     }
 
@@ -87,8 +93,8 @@ public final class CharSetResolver {
         return code >= 1 && code <= 0xD7FF || code >= 0xDC00 && code <= 0xFFEF;
     }
 
-    private CharSet outOfRange(String text) {
-        diagnostics.error(errorLocation, ("Character code out of range: '%s'\n"
+    private CharSet outOfRange(String text, Token where) {
+        diagnostics.error(where, ("Character code out of range: '%s'\n"
                 + "Must be #1 to #55295 or #56320 to #65519 (&1 to &D7FF or &DC00 to &FFEF)").formatted(text.strip()));
         return CharSet.EMPTY;
     }

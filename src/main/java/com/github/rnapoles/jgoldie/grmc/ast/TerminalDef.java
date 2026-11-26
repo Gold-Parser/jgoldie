@@ -7,6 +7,7 @@ public final class TerminalDef {
     private final boolean explicit;
     private final SymbolType type;
     private final RegexAst regex;
+    private com.github.rnapoles.jgoldie.token.Token location;
     private int id = -7; // easily recognisable "not yet assigned"
 
     public TerminalDef(boolean explicit, SymbolType type, RegexAst regex) {
@@ -25,6 +26,12 @@ public final class TerminalDef {
      * the program creates such tokens itself (an indent or dedent, say).
      */
     public boolean isVirtual() { return type == SymbolType.TERMINAL && regex == null; }
+    /** Where it is defined (or first used as a literal) in the grammar, for error messages; null if unknown. */
+    public com.github.rnapoles.jgoldie.token.Token location() { return location; }
+    public TerminalDef at(com.github.rnapoles.jgoldie.token.Token where) {
+        this.location = where;
+        return this;
+    }
     public int id() { return id; }
     public void id(int id) { this.id = id; }
 
@@ -39,12 +46,14 @@ public final class TerminalDef {
     public TerminalDef withType(SymbolType newType) {
         TerminalDef copy = new TerminalDef(explicit, newType, regex);
         copy.id = id;
+        copy.location = location;
         return copy;
     }
 
     public TerminalDef withRegex(RegexAst newRegex) {
         TerminalDef copy = new TerminalDef(explicit, type, newRegex);
         copy.id = id;
+        copy.location = location;
         return copy;
     }
 }

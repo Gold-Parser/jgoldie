@@ -34,7 +34,7 @@ public final class NfaFactory {
         NfaFragment atom = switch (item.atom()) {
             case RegexItem.Atom.Group group -> build(group.regex());
             case RegexItem.Atom.SetLiteral literal -> oneOf(CharSet.of(literal.chars()), "");
-            case RegexItem.Atom.SetName name -> oneOf(charSets.resolve(name.name()), name.name());
+            case RegexItem.Atom.SetName name -> oneOf(charSets.resolve(name.name(), name.at()), name.name());
             case RegexItem.Atom.Literal literal -> string(literal.text());
         };
         return atom.repeated(item.kleene());

@@ -153,7 +153,8 @@ public final class DfaGenerator {
         for (int id : start.nfaStateIds()) {
             NfaState state = nfaStates.get(id);
             if (state.acceptSymbolId() != -1) {
-                diagnostics.error(errorLocation, "Terminal '%s' can be zero-length".formatted(state.acceptSymbolName()));
+                diagnostics.error(locationOf(state.acceptSymbolName()),
+                        "Terminal '%s' can be zero-length".formatted(state.acceptSymbolName()));
             }
         }
     }
@@ -246,19 +247,29 @@ public final class DfaGenerator {
         }
     }
 
+    /** Where the terminal is written in the grammar; the grammar's root if that is not known. */
+    private Token locationOf(String terminalName) {
+        TerminalDef def = terminals.get(terminalName);
+        return def != null && def.location() != null ? def.location() : errorLocation;
+    }
+
     private void reportAmbiguousTerminals(List<RawDfaState> states) {
         for (RawDfaState state : states) {
             if (state.ambiguousAcceptIds().isEmpty()) {
                 continue;
             }
             StringBuilder names = new StringBuilder();
+            Token where = null;
             for (int id : state.ambiguousAcceptIds()) {
+                if (where == null) {
+                    where = locationOf(symbolName.apply(id));
+                }
                 if (names.length() > 0) {
                     names.append(' ');
                 }
                 names.append('\'').append(symbolName.apply(id)).append('\'');
             }
-            diagnostics.error(errorLocation, "Ambiguous terminals: " + names);
+            diagnostics.error(where, "Ambiguous terminals: " + names);
         }
     }
 

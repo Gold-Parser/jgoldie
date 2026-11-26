@@ -1,10 +1,24 @@
+! ====================================================================
+! Broken - a grammar with deliberate mistakes, to see the diagnostics
+!
+!   goldie grmc lang/samples/errors/broken.grm --rich-diagnostics
+!   goldie lint lang/samples/errors/broken.grm
+!
+! The same messages show as squiggles in an editor that runs the
+! language server (docs/lsp-server.md). The compiler stops at the first
+! group of problems, so fix them in turn and compile again:
+!   1. a misspelled parameter "Strat Symbol" (warning), which also
+!      leaves the grammar without a start symbol
+!   2. a rule that mentions <Missing>, which nobody defines (error)
+!   3. {#0}, a character code out of range (error)
+!   4. the terminal Unused, which no rule uses (reported by 'lint')
+! ====================================================================
+
 "Name"         = 'Broken'
-"Start Symbol" = <Start>
+"Strat Symbol" = <Start>
 
 Number = {Digit}+
 Unused = {Letter}+
 Bad    = {#0}
 
 <Start> ::= Number <Missing>
-
-<Missing> ::= Number

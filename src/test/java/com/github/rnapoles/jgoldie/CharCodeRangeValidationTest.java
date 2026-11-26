@@ -53,4 +53,22 @@ class CharCodeRangeValidationTest {
         compile("{&20 .. &FFFF}");
         compile("{#32 .. #65535}");
     }
+
+    @Test
+    void theErrorPointsAtTheCodeNotAtTheTopOfTheGrammar() {
+        String grammar = "\"Start Symbol\" = <S>\nId = {Letter}+\nBad = {#0}\n<S> ::= Id\n";
+        GrammarCompileException e = assertThrows(GrammarCompileException.class,
+                () -> new GrammarCompiler().compile(grammar, "t.grm"));
+        var span = e.reports().get(0).span();
+        assertTrue(span.line() == 3 && span.column() == 7, span.line() + ":" + span.column());
+    }
+
+    @Test
+    void anUndefinedSetInATerminalPointsAtItsName() {
+        String grammar = "\"Start Symbol\" = <S>\nId = {Nope}+\n<S> ::= Id\n";
+        GrammarCompileException e = assertThrows(GrammarCompileException.class,
+                () -> new GrammarCompiler().compile(grammar, "t.grm"));
+        var span = e.reports().get(0).span();
+        assertTrue(span.line() == 2 && span.column() == 6, span.line() + ":" + span.column());
+    }
 }
