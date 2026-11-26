@@ -99,7 +99,8 @@ public final class GrammarCompiler {
         Optional<String> report = options.report()
                 ? Optional.of(LalrReportWriter.write(language, lalr.analysis().orElseThrow()))
                 : Optional.empty();
-        return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), generated.table().size(), report, debug);
+        return new CompilationResult(language, diagnostics, dfa.nfaStates().size(), generated.table().size(), report,
+                lalr.analysis(), debug);
     }
 
     /** Parses the grammar text; all syntax errors in it are collected, not only the first. */

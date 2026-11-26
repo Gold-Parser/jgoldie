@@ -534,7 +534,8 @@ state accepts, and `cgt2grm` rebuilds the `"Virtual Terminals"` parameter from e
 non-terminals that cannot be reached from the start symbol (`unreachable`) or that derive no sentence (`non-productive`;
 an error when it is the start symbol), left recursion, direct, indirect or hidden behind something that can be empty
 (`left-recursion`; direct left recursion is normal for LALR, so `--skip left-recursion` silences it), and rules the parser
-table never reduces (`never-reduced`, usually hidden by a conflict). Findings show the grammar's line like compiler
+table never reduces (`never-reduced`, usually hidden by a conflict), and each LALR conflict with the shortest input that
+causes it (`conflict`, see [Conflict examples](#conflict-examples); only for a `.grm`, since a `.cgt` has no item sets). Findings show the grammar's line like compiler
 messages (`--text-diagnostics`, `--json-diagnostics` as for `parse` and `grmc`); `--skip a,b` turns checks off.
 Exit code 0 = nothing found, 1 = findings, 2 = error. The analysis is `GrammarLinter` and works on the tables.
 
@@ -567,7 +568,7 @@ a grammar with a conflict and one with errors) and a walk-through of `parse`, `g
 
 ## Language server
 
-`java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors and lint warnings, quick fixes, go to definition,
+`java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors and lint warnings (a conflict is one warning on its rule, with the shortest input in the message), quick fixes, go to definition,
 references, rename, hover with FIRST/FOLLOW sets, outline and workspace symbols, completion and syntax highlighting with configurable colours for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
 Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md). A VS Code extension that applies your colours file is in `editors/vscode`.
 
@@ -590,3 +591,14 @@ Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md). A V
 
 The input is searched for (cheapest in tokens) so that each reduction can really be followed by the lookahead. When LALR has
 merged states reached in different contexts, no single input fits every reduction and each one is shown with its own.
+
+`goldie lint` and the language server show the short form of the same explanation, as one finding per conflict on the
+rule involved (`--skip conflict` turns it off; the server then keeps the compiler's own conflict warning):
+
+    warning: shift/reduce conflict in state 4 on +:
+      after:   Number + Number
+      shift:   <E> ::= <E> . + <E>      (keep reading +)
+      reduce:  <E> ::= <E> + <E> .      (finish <E> first)
+      The parser shifts; the reduce is dropped.
+
+Here `1 + 2 + 3` is ambiguous: it groups as `(1+2)+3` (reduce) or `1+(2+3)` (shift).

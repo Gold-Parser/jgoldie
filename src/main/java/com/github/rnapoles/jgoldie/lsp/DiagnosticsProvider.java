@@ -6,6 +6,7 @@ import com.github.rnapoles.jgoldie.exception.GoldieException;
 import com.github.rnapoles.jgoldie.grmc.CompilationResult;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompileException;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
+import com.github.rnapoles.jgoldie.grmc.lalr.LalrAnalysis;
 import com.github.rnapoles.jgoldie.lint.FindingLocator;
 import com.github.rnapoles.jgoldie.lint.GrammarLinter;
 import com.github.rnapoles.jgoldie.lint.GrammarLinter.Check;
@@ -80,10 +81,12 @@ public final class DiagnosticsProvider {
         Positions positions = new Positions(text);
         List<Diagnostic> reports;
         Language language = null;
+        LalrAnalysis analysis = null;
         try {
             CompilationResult result = new GrammarCompiler().compile(text, name);
             reports = result.diagnostics().reports();
             language = result.language();
+            analysis = result.analysis().orElse(null);
         } catch (GrammarCompileException e) {
             reports = e.reports();
         } catch (GoldieException | IllegalStateException | StackOverflowError e) {
@@ -91,7 +94,11 @@ public final class DiagnosticsProvider {
                     null);
         }
         List<Map<String, Object>> result = new ArrayList<>();
+        boolean explainConflicts = language != null && lint.checks().contains(Check.CONFLICT);
         for (Diagnostic d : reports) {
+            if (explainConflicts && isConflictWarning(d)) {
+                continue; // replaced by the shorter explanation of the CONFLICT lint check
+            }
             Map<String, Object> lsp = diagnostic(positions, text, d.span().offset(), d.span().endOffset(),
                     d.isError() ? ERROR : WARNING, d.kind().code(), d.message());
             if (d.suggestion() != null) {
@@ -100,15 +107,16 @@ public final class DiagnosticsProvider {
             result.add(lsp);
         }
         if (language != null && !lint.checks().isEmpty()) {
-            result.addAll(lintDiagnostics(text, name, positions, language));
+            result.addAll(lintDiagnostics(text, name, positions, language, analysis));
         }
         return new Analysis(result, language);
     }
 
-    private List<Map<String, Object>> lintDiagnostics(String text, String name, Positions positions, Language language) {
+    private List<Map<String, Object>> lintDiagnostics(String text, String name, Positions positions, Language language,
+                                                           LalrAnalysis analysis) {
         FindingLocator locator = new FindingLocator(text, name);
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Finding f : GrammarLinter.lint(language, lint.checks())) {
+        for (Finding f : GrammarLinter.lint(language, lint.checks(), analysis)) {
             SourceSpan span = locator.locate(f);
             Map<String, Object> d = diagnostic(positions, text, span.offset(), span.endOffset(),
                     f.severity() == Diagnostic.Severity.ERROR ? ERROR : WARNING, f.check().kind().code(), f.message());
@@ -121,6 +129,10 @@ public final class DiagnosticsProvider {
             result.add(d);
         }
         return result;
+    }
+
+    private static boolean isConflictWarning(Diagnostic d) {
+        return d.message().startsWith("Shift-Reduce conflict") || d.message().startsWith("Reduce-Reduce conflict");
     }
 
     /** The suggestion as a text edit with a title, in the form quick fixes read from {@code data.fix}. */

@@ -78,6 +78,55 @@ public final class ConflictExplainer {
         return out.toString();
     }
 
+    /**
+     * A short, structured account of a conflict for editors and {@code lint}: the shortest input that gets the parser
+     * there and the competing items, each with a hint in words.
+     *
+     * @param after   the shortest input (terminals) after which the conflict arises; null if no finite input reaches the state
+     * @param shifts  the items that shift the lookahead, such as {@code <E> ::= <E> '+' . <E>}; empty for reduce/reduce
+     * @param reduces the items that reduce, such as {@code <E> ::= <E> '+' <E> .}
+     * @param exact   false when LALR merged states so that {@code after} only approximately leads to the conflict
+     */
+    public record Brief(String after, List<String> shifts, List<String> reduces, boolean exact) {}
+
+    /** The brief account of the conflict on {@code terminal} in {@code state}; shifts are empty for reduce/reduce. */
+    public Brief brief(int state, int terminal, List<Integer> reduceRules, boolean shiftReduce) {
+        Located located = locate(state, terminal, reduceRules);
+        String after = located == null ? null : located.prefix();
+        List<String> shifts = new ArrayList<>();
+        if (shiftReduce) {
+            for (LalrAnalysis.Item item : analysis.states().get(state).items()) {
+                if (symbolAfterMarker(item) == terminal && shifts.size() < 3) {
+                    shifts.add(itemText(item.ruleId(), item.marker())
+                            + "      (keep reading " + name(terminal) + ")");
+                }
+            }
+        }
+        List<String> reduces = new ArrayList<>();
+        for (int rule : reduceRules) {
+            String head = analysis.symbols().get(analysis.rules().get(rule).symbolIndex()).name();
+            reduces.add(itemText(rule, analysis.rules().get(rule).subSymbolIndices().size())
+                    + (shiftReduce ? "      (finish " + head + " first)" : "      (read it as " + head + ")"));
+        }
+        return new Brief(after, shifts, reduces, located != null && located.complete());
+    }
+
+    /** A rule with the position marked by a dot, such as {@code <E> ::= <E> '+' . <E>}. */
+    private String itemText(int rule, int marker) {
+        Rule r = analysis.rules().get(rule);
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < r.subSymbolIndices().size(); i++) {
+            if (i == marker) {
+                parts.add(".");
+            }
+            parts.add(name(r.subSymbolIndices().get(i)));
+        }
+        if (marker >= r.subSymbolIndices().size()) {
+            parts.add(".");
+        }
+        return analysis.symbols().get(r.symbolIndex()).name() + " ::= " + join(parts);
+    }
+
     /** The example alone: the shortest input reaching the state, then {@code •} and the lookahead. */
     public Optional<String> example(int state, int terminal) {
         return shortest.reaching(state).map(terminals -> join(terminals.stream().map(this::name).toList())

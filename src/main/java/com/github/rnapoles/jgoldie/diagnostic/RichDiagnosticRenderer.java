@@ -180,6 +180,7 @@ public final class RichDiagnosticRenderer implements DiagnosticRenderer {
             case NON_PRODUCTIVE_NONTERMINAL -> "derives nothing";
             case LEFT_RECURSION -> "left-recursive";
             case UNREDUCED_RULE -> "never reduced";
+            case CONFLICT -> "conflict";
         };
         Diagnostic.Suggestion s = d.suggestion();
         boolean insertAway = s != null && s.action() == Diagnostic.Suggestion.Action.INSERT

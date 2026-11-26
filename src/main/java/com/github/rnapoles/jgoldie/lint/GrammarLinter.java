@@ -2,6 +2,7 @@ package com.github.rnapoles.jgoldie.lint;
 
 import com.github.rnapoles.jgoldie.diagnostic.Diagnostic.Kind;
 import com.github.rnapoles.jgoldie.diagnostic.Diagnostic.Severity;
+import com.github.rnapoles.jgoldie.grmc.lalr.LalrAnalysis;
 import com.github.rnapoles.jgoldie.model.LalrAction;
 import com.github.rnapoles.jgoldie.model.LalrActionType;
 import com.github.rnapoles.jgoldie.model.LalrState;
@@ -33,7 +34,8 @@ public final class GrammarLinter {
         UNREACHABLE("unreachable", Kind.UNREACHABLE_NONTERMINAL),
         NON_PRODUCTIVE("non-productive", Kind.NON_PRODUCTIVE_NONTERMINAL),
         LEFT_RECURSION("left-recursion", Kind.LEFT_RECURSION),
-        NEVER_REDUCED("never-reduced", Kind.UNREDUCED_RULE);
+        NEVER_REDUCED("never-reduced", Kind.UNREDUCED_RULE),
+        CONFLICT("conflict", Kind.CONFLICT);
 
         private final String code;
         private final Kind kind;
@@ -80,6 +82,18 @@ public final class GrammarLinter {
 
     public static List<Finding> lint(Language language, Set<Check> checks) {
         return new GrammarLinter(language).run(checks);
+    }
+
+    /**
+     * Like {@link #lint(Language, Set)}, and, if {@code analysis} (what the LALR generator kept) is given and the
+     * {@link Check#CONFLICT} check is on, one finding per LALR conflict that shows the shortest input causing it.
+     */
+    public static List<Finding> lint(Language language, Set<Check> checks, LalrAnalysis analysis) {
+        List<Finding> findings = lint(language, checks);
+        if (analysis != null && checks.contains(Check.CONFLICT)) {
+            findings.addAll(ConflictFindings.of(language, analysis));
+        }
+        return findings;
     }
 
     public static List<Finding> lint(Language language) {

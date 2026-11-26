@@ -57,7 +57,9 @@ public record Diagnostic(
         /** A non-terminal that can derive itself as its own first symbol (lint). */
         LEFT_RECURSION("left-recursion"),
         /** A rule the parser table never reduces (lint). */
-        UNREDUCED_RULE("unreduced-rule");
+        UNREDUCED_RULE("unreduced-rule"),
+        /** An LALR shift/reduce or reduce/reduce conflict, with the shortest input that causes it (lint). */
+        CONFLICT("conflict");
 
         private final String code;
 

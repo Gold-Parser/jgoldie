@@ -6,8 +6,10 @@ import com.github.rnapoles.jgoldie.diagnostic.JsonDiagnosticRenderer;
 import com.github.rnapoles.jgoldie.diagnostic.RichDiagnosticRenderer;
 import com.github.rnapoles.jgoldie.diagnostic.TextDiagnosticRenderer;
 import com.github.rnapoles.jgoldie.exception.GoldieException;
+import com.github.rnapoles.jgoldie.grmc.CompilationResult;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompileException;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
+import com.github.rnapoles.jgoldie.grmc.lalr.LalrAnalysis;
 import com.github.rnapoles.jgoldie.io.SourceReader;
 import com.github.rnapoles.jgoldie.lint.FindingLocator;
 import com.github.rnapoles.jgoldie.lint.GrammarLinter;
@@ -39,6 +41,8 @@ public final class LintCommand implements Command {
               left-recursion    a non-terminal that can derive itself as its own first symbol, directly or
                                 through other non-terminals (direct left recursion is normal for LALR)
               never-reduced     a rule the parser table never reduces (usually hidden by a conflict)
+              conflict          an LALR shift/reduce or reduce/reduce conflict, with the shortest input that
+                                triggers it and the two competing actions (needs a .grm, not a .cgt)
 
             Options:
               --skip <checks>       Do not run these checks (comma separated, for example left-recursion)
@@ -102,10 +106,13 @@ public final class LintCommand implements Command {
         try {
             String source = null;
             Language language;
+            LalrAnalysis analysis = null;
             if (grammar) {
                 source = SourceReader.readFile(input);
                 try {
-                    language = new GrammarCompiler().compile(source, name).language();
+                    CompilationResult compiled = new GrammarCompiler().compile(source, name);
+                    language = compiled.language();
+                    analysis = compiled.analysis().orElse(null);
                 } catch (GrammarCompileException e) {
                     PrintStream target = json ? out : err;
                     target.print(json ? new JsonDiagnosticRenderer().render(e.reports())
@@ -120,7 +127,7 @@ public final class LintCommand implements Command {
                 language = new CgtLanguageLoader().load(input);
             }
 
-            List<Finding> findings = GrammarLinter.lint(language, checks);
+            List<Finding> findings = GrammarLinter.lint(language, checks, analysis);
             FindingLocator locator = source == null ? null : new FindingLocator(source, name);
             List<Diagnostic> diagnostics = new ArrayList<>();
             for (Finding f : findings) {
