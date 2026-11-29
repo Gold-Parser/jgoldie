@@ -24,6 +24,6 @@ class LspBannerTest {
     @Test
     void bannerShowsProductVersionJavaAndProcess() {
         String b = LspBanner.text(null, 0);
-        assertTrue(b.startsWith("Goldie v") && b.contains("goldie-lsp") && b.contains("Java") && b.contains("pid "), b);
+        assertTrue(b.startsWith("JGoldie v") && b.contains("goldie-lsp") && b.contains("Java") && b.contains("pid "), b);
     }
 }
