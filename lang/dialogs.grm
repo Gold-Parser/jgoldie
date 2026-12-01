@@ -1,0 +1,32 @@
+"Name"     = 'Dialogue Grammar'
+"Author"   = 'Zeljko Avramovic'
+"Version"  = '1.0'
+"About"    = 'Grammar for Dialogue files as described at https://forum.lazarus.freepascal.org/index.php/topic,42512.msg296818.html#msg296818'
+ 
+"Start Symbol" = <Dialogues>
+"Case Sensitive" = False
+ 
+! ------------------------------------------------- Sets
+ 
+{Id Head}        = {Letter} + [_]
+{Id Tail}        = {Id Head} + {Digit}
+id               = {Id Head}{Id Tail}*
+{StringChar}     = {Printable} - ["]                
+string           = '"' {StringChar}* '"'          
+             
+! ------------------------------------------------- Rules
+ 
+<Dialogues> ::= <Dialogue>
+            |   <Dialogue> <Dialogues>
+         
+<Dialogue>  ::= id '{' <Datas> '}'
+ 
+<Datas>     ::= <Data>
+            |   <Data> <Datas>
+ 
+<Data>      ::= id '{' <Options> '}'
+           
+<Options>   ::= <Option>
+            |   <Option> <Options>
+ 
+<Option>    ::= id '{' string string '}'

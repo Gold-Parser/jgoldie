@@ -1,7 +1,6 @@
 @echo off
 setlocal
 
-REM Convertir archivos mp3, opus y webm a opus usando ffpb
 for %%f in (lang\*.grm) do (
     echo "%%f"
     ::call GOLDbuild -export %%f %%~nf.cgt %%~nf.log

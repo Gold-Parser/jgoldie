@@ -1,0 +1,54 @@
+NPC_1_Dialog
+    {
+        Data_1
+        {
+            option1
+            {
+            "Text" "Test 1"
+            }
+            option2
+            {
+            "Text" "Test 2"
+            }
+        }
+        Data_2
+        {
+            option1
+            {
+            "Text" "Another Test"
+            }
+        }
+        Data_3
+        {
+            option1
+            {
+            "Text" "Hello World"
+            }
+            option2
+            {
+            "Text" "Good morning"
+            }
+        }
+    }
+
+NPC_2_Dialog
+    {
+        Data_1
+        {
+            option1
+            {
+            "Text" "Some Message"
+            }
+            option2
+            {
+            "Text" "Hi!"
+            }
+        }
+        Data_2
+        {
+            option1
+            {
+            "Text" "Goodbye"
+            }
+        }
+    }
