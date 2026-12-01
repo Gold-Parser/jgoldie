@@ -64,7 +64,7 @@ Tests run from the project root because they read `lang/`.
 | `goldie.grmc.lalr` | LR(0) automaton, FIRST/nullable analysis, lookahead derivation, conflict reporting, action table |
 | `goldie.template` | `.pgt` program templates (and the case styles behind the Pebble filters): `ProgramTemplate` (parse), `CodeGenerator` (expand), block bindings, identifier generation |
 | `goldie.pebble` | Pebble templates: `PebbleCodeGenerator`, `PebbleModel` (the variables), `GoldieExtension` (filters and functions), `PgtToPebbleConverter`, `PebbleTemplateSource` |
-| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `SkeletonCommand`, `PebbleCommand`, `PgtToPebbleCommand`, `CgtDumper`, tree formatters |
+| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `GrmcAllCommand`, `SkeletonCommand`, `PebbleCommand`, `PgtToPebbleCommand`, `CgtDumper`, tree formatters |
 | `goldie.samples` | Calculator and generic-parse samples |
 
 ## Design: patterns and principles
@@ -602,3 +602,18 @@ rule involved (`--skip conflict` turns it off; the server then keeps the compile
       The parser shifts; the reduce is dropped.
 
 Here `1 + 2 + 3` is ambiguous: it groups as `(1+2)+3` (reduce) or `1+(2+3)` (shift).
+
+### grmc-all
+
+Compiles every `.grm` file in a folder (and its subfolders) and writes a plain-text report: a summary, one line per
+grammar (`OK`, `FAILED` or `CRASHED`, with error and warning counts and the time taken) and the problems of each
+grammar that did not compile. A failing grammar does not stop the others; the exit code is 1 if any failed.
+
+```
+java -jar target/goldie-1.0.jar grmc-all                                  # test-grammars -> grmc-report.txt
+java -jar target/goldie-1.0.jar grmc-all -d my-grammars -o results.txt --gold
+```
+
+Options: `-d, --dir <folder>` (default `test-grammars`), `-o, --out <filename>` (default `grmc-report.txt`), `-v, --verbose`, `--gold`, `--minimize`.
+The reusable parts are `GrammarBatch` (compile a list of files, one `GrammarOutcome` each) and `GrammarBatchReport`
+(render outcomes as text) in `goldie.grmc`.
