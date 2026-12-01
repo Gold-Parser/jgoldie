@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
 
 /** Compiles every {@code .grm} file in a folder and writes a report of the results. */
 public final class GrmcAllCommand implements Command {
@@ -21,7 +22,7 @@ public final class GrmcAllCommand implements Command {
 
     private static final String HELP = """
             Compiles every .grm grammar in a folder (and its subfolders) and writes a report of the results.
-            Nothing but the report is written; a grammar that fails does not stop the others.
+            Each grammar that compiles is saved as a .cgt file; a grammar that fails does not stop the others.
 
             Usage:   goldie grmc-all [options]
             Example: goldie grmc-all
@@ -31,6 +32,9 @@ public final class GrmcAllCommand implements Command {
               --help, /?            Displays this help screen
               -d, --dir <folder>    Folder with the grammars (default: '%s')
               -o, --out <filename>  Report file (default: '%s')
+              -c, --cgt-dir <folder>
+                                    Folder for the .cgt files, keeping the grammars' subfolders
+                                    (default: next to each grammar)
               -v, --verbose         Verbose, displays progress and timings for each step of each grammar
               --gold                Imitate GOLD's output as closely as possible
               --minimize            Merge lexer DFA states that cannot be told apart
@@ -45,7 +49,7 @@ public final class GrmcAllCommand implements Command {
     public int run(List<String> args, PrintStream out, PrintStream err) {
         Options options;
         try {
-            options = new Options().flag("help", null).value("dir", "-d").value("out", "-o")
+            options = new Options().flag("help", null).value("dir", "-d").value("out", "-o").value("cgt-dir", "-c")
                     .flag("verbose", "-v").flag("gold", null).flag("minimize", null).parse(args);
         } catch (Options.UsageException e) {
             return ToolSupport.usageError(err, e.getMessage());
@@ -68,17 +72,30 @@ public final class GrmcAllCommand implements Command {
                 .withMinimizedDfa(options.isSet("minimize"))
                 .withProgress(options.isSet("verbose") ? out::println : null);
         try {
-            return compileAndReport(directory, reportFile, compilerOptions, options.isSet("verbose"), out);
+            Function<Path, Path> cgtFileFor = cgtLocator(directory, options);
+            return compileAndReport(directory, reportFile, new GrammarBatch(compilerOptions, cgtFileFor),
+                    options.isSet("verbose"), out);
         } catch (IOException | UncheckedIOException e) {
             err.println("Cannot write '%s': %s".formatted(reportFile, e.getMessage()));
             return 1;
         }
     }
 
-    private static int compileAndReport(Path directory, Path reportFile, CompilerOptions compilerOptions,
-                                        boolean verbose, PrintStream out) throws IOException {
+    /** Next to the grammar, or under {@code --cgt-dir} at the grammar's position relative to the grammar folder. */
+    private static Function<Path, Path> cgtLocator(Path directory, Options options) {
+        if (!options.isSet("cgt-dir")) {
+            return grammar -> grammar.resolveSibling(ToolSupport.defaultOutputName(grammar, "cgt"));
+        }
+        Path cgtDirectory = Path.of(options.get("cgt-dir", ""));
+        return grammar -> {
+            Path relative = directory.relativize(grammar);
+            return cgtDirectory.resolve(relative).resolveSibling(ToolSupport.defaultOutputName(grammar, "cgt"));
+        };
+    }
+
+    private static int compileAndReport(Path directory, Path reportFile, GrammarBatch batch, boolean verbose,
+                                        PrintStream out) throws IOException {
         List<Path> grammars = WatchSupport.testCases(directory, GRAMMAR_EXTENSION);
-        GrammarBatch batch = new GrammarBatch(compilerOptions);
         List<GrammarOutcome> outcomes = grammars.stream().map(grammar -> {
             if (verbose) {
                 out.println("== " + grammar);

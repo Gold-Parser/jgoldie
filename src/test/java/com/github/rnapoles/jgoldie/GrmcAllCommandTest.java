@@ -1,6 +1,7 @@
 package com.github.rnapoles.jgoldie;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.rnapoles.jgoldie.tools.GrmcAllCommand;
@@ -49,6 +50,31 @@ class GrmcAllCommandTest {
 
         assertEquals(0, o.code(), o.err());
         assertTrue(o.out().contains("Compiled 1 grammar(s), 0 failed"), o.out());
+    }
+
+    @Test
+    void savesCgtFilesNextToTheGrammarsByDefault() throws Exception {
+        Path folder = ToolTestSupport.folder();
+        ToolTestSupport.write(folder, "sub/good.grm", VALID);
+        ToolTestSupport.write(folder, "bad.grm", UNDEFINED_NONTERMINAL);
+
+        run("-d", folder.toString(), "-o", folder.resolve("report.txt").toString());
+
+        assertTrue(Files.exists(folder.resolve("sub").resolve("good.cgt")));
+        assertFalse(Files.exists(folder.resolve("bad.cgt")));
+    }
+
+    @Test
+    void savesCgtFilesInTheRequestedFolderKeepingSubfolders() throws Exception {
+        Path folder = ToolTestSupport.folder();
+        Path cgtFolder = ToolTestSupport.folder().resolve("out");
+        ToolTestSupport.write(folder, "sub/good.grm", VALID);
+
+        var o = run("-d", folder.toString(), "-c", cgtFolder.toString(), "-o", folder.resolve("report.txt").toString());
+
+        assertEquals(0, o.code(), o.err());
+        assertTrue(Files.exists(cgtFolder.resolve("sub").resolve("good.cgt")));
+        assertFalse(Files.exists(folder.resolve("sub").resolve("good.cgt")));
     }
 
     @Test
