@@ -204,7 +204,13 @@ public final class ConflictExplainer {
         Rule rule = analysis.rules().get(item.ruleId());
         int marker = item.marker();
         List<String> inside = new ArrayList<>();
-        for (int i = stack.size() - marker; i < stack.size(); i++) {
+        // LALR may merge states, so the path found can be shorter than the item's marker (the stack's first entry is
+        // a sentinel): the symbols that the path does not supply are filled in from the rule itself.
+        int taken = Math.max(0, Math.min(marker, stack.size() - 1));
+        for (int i = 0; i < marker - taken; i++) {
+            inside.add(textOf(rule.subSymbolIndices().get(i)));
+        }
+        for (int i = stack.size() - taken; i < stack.size(); i++) {
             inside.add(stack.get(i).text());
         }
         inside.add(BULLET);
@@ -213,7 +219,7 @@ public final class ConflictExplainer {
             inside.add(textOf(rule.subSymbolIndices().get(i)));
         }
         List<String> parts = new ArrayList<>();
-        for (int i = 1; i < stack.size() - marker; i++) {
+        for (int i = 1; i < stack.size() - taken; i++) {
             parts.add(stack.get(i).text());
         }
         parts.add("[" + analysis.symbols().get(rule.symbolIndex()).name() + " " + join(inside) + "]");

@@ -30,6 +30,43 @@ public final class SourceReader {
     }
 
     /**
+     * Like {@link #readFile}, but for GOLD grammar files, which the original GOLD Parser Builder reads as ANSI text:
+     * when there is no byte-order mark and the bytes are not valid UTF-8, the file is decoded as Windows-1252.
+     */
+    public static String readGrammarFile(Path path) {
+        byte[] bytes;
+        try {
+            bytes = Files.readAllBytes(path);
+        } catch (IOException e) {
+            throw new GoldieException("Cannot read file '%s': %s".formatted(path, e.getMessage()), e);
+        }
+        return decodeWithAnsiFallback(bytes, path.toString());
+    }
+
+    public static String decodeWithAnsiFallback(byte[] bytes, String filename) {
+        boolean hasBom = startsWith(bytes, 0xEF, 0xBB, 0xBF) || startsWith(bytes, 0xFF, 0xFE) || startsWith(bytes, 0xFE, 0xFF);
+        try {
+            return decode(bytes, filename);
+        } catch (InvalidUtfSequence e) {
+            if (hasBom) {
+                throw e;
+            }
+            Charset ansi;
+            try {
+                ansi = Charset.forName("windows-1252");
+            } catch (RuntimeException unsupported) {
+                ansi = StandardCharsets.ISO_8859_1;
+            }
+            String text = new String(bytes, ansi);
+            // Bytes that windows-1252 leaves undefined decode to U+FFFD; use their Latin-1 meaning instead.
+            if (text.indexOf('\uFFFD') >= 0) {
+                text = new String(bytes, StandardCharsets.ISO_8859_1);
+            }
+            return text;
+        }
+    }
+
+    /**
      * @throws InvalidUtfSequence (with line and column) if the bytes are not valid in the detected encoding
      */
     public static String decode(byte[] bytes, String filename) {

@@ -44,6 +44,7 @@ public final class DfaGenerator {
     private final IntFunction<String> symbolName;
 
     private final Map<Integer, TerminalDef> terminalsById = new HashMap<>();
+    private final java.util.Set<String> overlapsWarned = new java.util.HashSet<>();
 
     /**
      * @param symbolName names a symbol by its table index (for messages)
@@ -232,6 +233,25 @@ public final class DfaGenerator {
         }
         if (ambiguous.size() <= 1) {
             return;
+        }
+        // Whitespace is noise: where it overlaps a real terminal (e.g. a string terminal that is meant to contain
+        // spaces), the real terminal wins, as in the GOLD Parser Builder.
+        List<Integer> noise = ambiguous.stream()
+                .filter(id -> terminalsById.get(id).type() == SymbolType.WHITESPACE).toList();
+        if (!noise.isEmpty() && noise.size() < ambiguous.size()) {
+            int winner = ambiguous.stream().filter(id -> !noise.contains(id)).findFirst().orElseThrow();
+            for (int id : noise) {
+                if (overlapsWarned.add(symbolName.apply(id) + "/" + symbolName.apply(winner))) {
+                    diagnostics.warning(locationOf(symbolName.apply(winner)), "Terminal '%s' overlaps '%s'; '%s' takes precedence"
+                            .formatted(symbolName.apply(winner), symbolName.apply(id), symbolName.apply(winner)));
+                }
+            }
+            ambiguous.removeAll(noise);
+            if (ambiguous.size() == 1) {
+                state.accept(ambiguous.get(0), symbolName.apply(ambiguous.get(0)));
+                ambiguous.clear();
+                return;
+            }
         }
         int highest = 0;
         for (int symbolId : ambiguous) {

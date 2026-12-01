@@ -131,7 +131,7 @@ public final class GrmcCommand implements Command {
         String text = null;
         try {
             long start = System.nanoTime();
-            text = SourceReader.readFile(grammar);
+            text = SourceReader.readGrammarFile(grammar);
             CompilationResult result = new GrammarCompiler(compilerOptions).compile(text, grammar.toString());
             if (mode == Mode.JSON) {
                 stdout.print(new JsonDiagnosticRenderer().render(result.diagnostics().reports()));

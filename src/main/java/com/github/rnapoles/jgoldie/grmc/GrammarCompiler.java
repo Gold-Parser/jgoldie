@@ -48,7 +48,7 @@ public final class GrammarCompiler {
      * @throws GrammarCompileException if the grammar has syntax errors or semantic errors (warnings alone do not fail)
      */
     public CompilationResult compileFile(Path grammarFile) {
-        return compile(SourceReader.readFile(grammarFile), grammarFile.toString());
+        return compile(SourceReader.readGrammarFile(grammarFile), grammarFile.toString());
     }
 
     public CompilationResult compile(String grammarText) {
@@ -105,6 +105,11 @@ public final class GrammarCompiler {
 
     /** Parses the grammar text; all syntax errors in it are collected, not only the first. */
     private static ParseResult parse(String grammarText, String filename) {
+        // GOLD accepts a grammar whose last line has no line terminator; the meta-grammar needs one.
+        if (!grammarText.isEmpty() && grammarText.charAt(grammarText.length() - 1) != '\n'
+                && grammarText.charAt(grammarText.length() - 1) != '\r') {
+            grammarText = grammarText + "\n";
+        }
         ParseReport report = GrmSyntax.engine().check(grammarText, filename);
         if (!report.succeeded()) {
             var renderer = new TextDiagnosticRenderer();

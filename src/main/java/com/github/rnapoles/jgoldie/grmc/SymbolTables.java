@@ -150,10 +150,21 @@ final class SymbolTables {
             for (RuleDef.SymbolRef ref : p.rule().symbols()) {
                 subSymbols.add(ref.nonTerminal()
                         ? model.nonTerminals().get(ref.name()).id()
-                        : model.terminals().get(ref.name()).id());
+                        : terminalIndex(model, ref.name()));
             }
             rules.add(new Rule(p.lhs(), subSymbols));
             ruleLocations.add(p.rule().location());
         }
+    }
+
+    /** The reserved {@code EOF} and {@code Error} terminals are not in the model's table but may appear in rules. */
+    private static int terminalIndex(GrammarModel model, String name) {
+        if (name.equalsIgnoreCase("Error")) {
+            return ERROR;
+        }
+        if (name.equalsIgnoreCase("EOF")) {
+            return EOF;
+        }
+        return model.terminals().get(name).id();
     }
 }

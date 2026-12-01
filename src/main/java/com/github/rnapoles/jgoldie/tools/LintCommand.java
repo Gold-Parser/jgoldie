@@ -108,7 +108,7 @@ public final class LintCommand implements Command {
             Language language;
             LalrAnalysis analysis = null;
             if (grammar) {
-                source = SourceReader.readFile(input);
+                source = SourceReader.readGrammarFile(input);
                 try {
                     CompilationResult compiled = new GrammarCompiler().compile(source, name);
                     language = compiled.language();

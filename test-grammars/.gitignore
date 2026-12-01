@@ -1,0 +1,7 @@
+# Prerequisites
+*.json
+*.cgt
+*.egt
+*.dot
+*.txt
+*.log
