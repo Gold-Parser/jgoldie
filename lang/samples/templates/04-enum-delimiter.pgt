@@ -1,0 +1,27 @@
+##TEMPLATE-NAME Sample 04 - Enums with %Delimiter%
+##LANGUAGE Java
+##FILE-EXTENSION java
+##NOTES
+%Delimiter% holds the ##DELIMITER text on every row but the last, where it holds as many
+spaces, so the comments stay in one column and the last entry needs no special case.
+##PARAMETERS may appear more than once; a variable is only known inside its own block.
+##END-NOTES
+##ID-CASE Uppercase
+##ID-SYMBOL-PREFIX SYMBOL
+##PARAMETERS
+public enum %OutputFileBase% {
+##END-PARAMETERS
+##SYMBOLS
+##DELIMITER ,
+    %ID.Padded%(%Value.Padded%, "%Name.Java%")%Delimiter% // kind %Kind%
+##END-SYMBOLS
+    ;
+##PARAMETERS
+    private final int index;
+    private final String text;
+
+    %OutputFileBase%(int index, String text) { this.index = index; this.text = text; }
+    public int index() { return index; }
+    public String text() { return text; }
+}
+##END-PARAMETERS

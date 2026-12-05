@@ -1,0 +1,27 @@
+##TEMPLATE-NAME Sample 08 - Lexer (DFA) and parser (LALR) tables
+##LANGUAGE Plain text
+##FILE-EXTENSION txt
+##NOTES
+The compiled tables as an engine reads them. %COL:n% pads with spaces up to column n,
+so values start in one column whatever came before; it adds nothing if the line is already
+longer. Inside ##DFA-EDGES and ##LALR-ACTIONS, %Index% is the index of the state.
+##END-NOTES
+##DFA-TABLE
+DFA: %Count% states, initial state %InitialState%
+##END-DFA-TABLE
+##DFA-STATES
+State %Index% of %Count%%COL:14%accepts symbol %AcceptIndex% (-1 = none), %EdgeCount% edge(s)
+##DFA-EDGES
+    from state %Index%%COL:18%on set %CharSetIndex% -> state %Target%
+##END-DFA-EDGES
+##END-DFA-STATES
+
+##LALR-TABLE
+LALR: %Count% states, initial state %InitialState%
+##END-LALR-TABLE
+##LALR-STATES
+State %Index% of %Count%%COL:18%%ActionCount% action(s)
+##LALR-ACTIONS
+    in state %Index%%COL:18%on symbol %SymbolIndex%%COL:34%action %Action% (%Action.Name%), value %Value%
+##END-LALR-ACTIONS
+##END-LALR-STATES

@@ -1,0 +1,15 @@
+##TEMPLATE-NAME Sample 01 - Header and notes
+##LANGUAGE Plain text
+##ENGINE-NAME Any engine
+##SYSTEM-VERSION 5.0
+##AUTHOR Goldie samples
+##FILE-EXTENSION txt
+##NOTES
+The header fields can come in any order, but only at the top level of the template.
+Every field is informative except ##FILE-EXTENSION, which names the generated file
+when --out is not given. Show this block with:  goldie skeleton --info <template.pgt>
+##END-NOTES
+##PARAMETERS
+Grammar : %Name% %Version%
+Author  : %Author%
+##END-PARAMETERS

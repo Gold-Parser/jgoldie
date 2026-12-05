@@ -1,0 +1,53 @@
+##TEMPLATE-NAME Sample 05 - Identifier settings
+##LANGUAGE Plain text
+##FILE-EXTENSION txt
+##NOTES
+The same symbols and rules written with each ##ID-CASE value, other separators and prefixes,
+and with or without the body of a rule in its name (##ID-USE-RULE-BODY).
+A setting written inside a block applies to that whole block. A setting written between
+blocks applies to every block after it. Quotes around a value are removed (and whitespace
+inside them stripped), which is how an empty prefix is written: ''.
+##END-NOTES
+##ID-SEPARATOR _
+
+##SYMBOLS
+##ID-CASE ProperCase
+ProperCase     %ID%
+##END-SYMBOLS
+
+##SYMBOLS
+##ID-CASE Uppercase
+Uppercase      %ID%
+##END-SYMBOLS
+
+##SYMBOLS
+##ID-CASE Lowercase
+Lowercase      %ID%
+##END-SYMBOLS
+
+##SYMBOLS
+##ID-CASE Camelcase
+##ID-SEPARATOR ''
+Camelcase      %ID%
+##END-SYMBOLS
+
+##SYMBOLS
+##ID-CASE ProperCase
+##ID-SEPARATOR ''
+##ID-SYMBOL-PREFIX ''
+No prefix      %ID%
+##END-SYMBOLS
+
+##ID-CASE Uppercase
+##ID-SYMBOL-PREFIX Token
+##ID-RULE-PREFIX Prod
+##ID-USE-RULE-BODY True
+
+##RULES
+Body used      %ID%
+##END-RULES
+
+##RULES
+##ID-USE-RULE-BODY False
+Body not used  %ID%
+##END-RULES

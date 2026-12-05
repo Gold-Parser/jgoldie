@@ -1,0 +1,41 @@
+##TEMPLATE-NAME Sample 03 - Constants (Java)
+##LANGUAGE Java
+##ENGINE-NAME Any engine
+##FILE-EXTENSION java
+##NOTES
+The classic use of a program template: one constant for every symbol and rule, so that
+code never has to repeat a table index. The ##ID-* settings choose how the names look.
+##END-NOTES
+##ID-CASE Uppercase
+##ID-SEPARATOR _
+##ID-SYMBOL-PREFIX SYMBOL
+##ID-RULE-PREFIX RULE
+##PARAMETERS
+// Generated from grammar "%Name%" %Version% by %Author%
+public interface %OutputFileBase% {
+##END-PARAMETERS
+
+    // ---- symbols ------------------------------------------------------------------------
+##SYMBOL-TABLE
+    int SYMBOL_COUNT = %Count%;
+##END-SYMBOL-TABLE
+##SYMBOLS
+    int %ID.Padded% = %Value.Padded%; // %Description%
+##END-SYMBOLS
+
+    // ---- rules --------------------------------------------------------------------------
+##RULE-TABLE
+    int RULE_COUNT = %Count%;
+##END-RULE-TABLE
+##RULES
+    int %ID.Padded% = %Value.Padded%; // %Description%
+##END-RULES
+
+    // ---- names, escaped for a Java string -----------------------------------------------
+    String[] SYMBOL_NAMES = {
+##SYMBOLS
+##DELIMITER ,
+        "%Name.Java%"%Delimiter%
+##END-SYMBOLS
+    };
+}

@@ -1,0 +1,19 @@
+##TEMPLATE-NAME 'Sample 09 - Plain text, escapes and quoting'
+##LANGUAGE Plain text
+##AUTHOR 'Goldie samples'
+##FILE-EXTENSION .txt
+##NOTES
+Everything that is not a tag is copied as it is. This sample shows what is special:
+%% is one percent sign; a %Name% that is not a variable is left alone (so printf formats
+and modulus operators survive); ## in the middle of a line is not a tag; and the file
+extension may be written with or without its dot.
+##END-NOTES
+##PARAMETERS
+Percent sign : 100%% of %Name%
+Unknown name : %Nothing% and "%s at line %d" and 7 % 3
+Macro        : #define JOIN(a, b) a##b
+Two together : %Name%%Version%
+Aligned      : %Name%%COL:20%| (padded to column 20)
+Mixed case   : %NAME% %name% %Name%
+##END-PARAMETERS
+The last line has no line break, and the output does not get one either.

@@ -1,0 +1,35 @@
+##TEMPLATE-NAME Sample 06 - Rules and their symbols
+##LANGUAGE Plain text
+##FILE-EXTENSION txt
+##NOTES
+Nested blocks: ##RULE-SYMBOLS lists the symbols of the rule being written, and a variable
+the inner block does not have (here %Index%) comes from the block around it.
+This sample also uses the alternative spellings GOLD accepts: ##PRODUCTION-TABLE,
+##PRODUCTIONS and ##PRODUCTION-SYMBOLS for the rule blocks, ##PROPERTIES for ##PARAMETERS.
+##END-NOTES
+##ID-CASE Uppercase
+##PROPERTIES
+Grammar %Name%, start symbol %StartSymbol%
+##END-PROPERTIES
+
+##SYMBOL-TABLE
+%Count% symbols
+##END-SYMBOL-TABLE
+##SYMBOLS
+##DELIMITER ,
+  %Index% = %Name% (kind %Kind%)%Delimiter%
+##END-SYMBOLS
+
+##PRODUCTION-TABLE
+%Count% rules
+##END-PRODUCTION-TABLE
+##PRODUCTIONS
+Rule %Index% of %Count%: %Description%
+  id: %ID%, head: symbol %NonterminalIndex%, %SymbolCount% symbol(s) in the body
+  symbols: [
+##PRODUCTION-SYMBOLS
+##DELIMITER ,
+    rule %Index% -> symbol %SymbolIndex%%Delimiter%
+##END-PRODUCTION-SYMBOLS
+  ]
+##END-PRODUCTIONS

@@ -1,0 +1,31 @@
+##TEMPLATE-NAME Sample 02 - Grammar parameters
+##LANGUAGE Plain text
+##FILE-EXTENSION txt
+##NOTES
+Every variable of ##PARAMETERS, with its .XML and .Java forms, and the three
+settings that change how values are written.
+##END-NOTES
+##TRUE-VALUE yes
+##FALSE-VALUE no
+##UNSET-VALUE '(not set)'
+##PARAMETERS
+Name           : %Name%
+Name.XML       : %Name.XML%
+Name.Java      : %Name.Java%
+Version        : %Version%
+Version.XML    : %Version.XML%
+Version.Java   : %Version.Java%
+Author         : %Author%
+Author.XML     : %Author.XML%
+Author.Java    : %Author.Java%
+About          : %About%
+About.XML      : %About.XML%
+About.Java     : %About.Java%
+CaseSensitive  : %CaseSensitive%
+StartSymbol    : %StartSymbol%
+
+OutputFile     : %OutputFile%
+OutputFileBase : %OutputFileBase%
+OutputFilePath : %OutputFilePath%
+OutputPath     : %OutputPath%
+##END-PARAMETERS

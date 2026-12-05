@@ -1,0 +1,24 @@
+##TEMPLATE-NAME Sample 07 - Character sets
+##LANGUAGE Plain text
+##FILE-EXTENSION txt
+##NOTES
+The sets the lexer uses, as lists of code points. %Chars.RangeList% joins consecutive
+characters with ##RANGE-CHARS; %Chars.XML% writes the characters themselves, escaped for XML.
+The quotes around the delimiter are removed together with the spaces inside them: ' , ' is ','.
+##END-NOTES
+##CHAR-SET-TABLE
+%Count% character sets
+##END-CHAR-SET-TABLE
+##CHAR-SETS
+##DELIMITER ' , '
+##RANGE-CHARS -
+Set %Index%: %CharCount% character(s)
+  list   : %Chars.List%
+  ranges : %Chars.RangeList%
+  xml    : %Chars.XML%
+  chars  :
+##CHARS
+##DELIMITER ,
+    %UnicodeIndex%%Delimiter%
+##END-CHARS
+##END-CHAR-SETS
