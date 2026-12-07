@@ -1,6 +1,7 @@
 package com.github.rnapoles.jgoldie.template.pgt;
 
 import com.github.rnapoles.jgoldie.model.Language;
+import com.github.rnapoles.jgoldie.template.IdentifierOverrides;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +20,14 @@ final class TemplateRenderer {
     private final Map<IdentifierSettings, Identifiers> identifiers = new HashMap<>();
     private final StringBuilder out = new StringBuilder();
 
+    private final IdentifierOverrides overrides;
+
     TemplateRenderer(Language language, String lineSeparator, Path outputFile) {
+        this(language, lineSeparator, outputFile, IdentifierOverrides.none());
+    }
+
+    TemplateRenderer(Language language, String lineSeparator, Path outputFile, IdentifierOverrides overrides) {
+        this.overrides = overrides;
         this.language = language;
         this.lineSeparator = lineSeparator;
         this.outputFile = outputFile;
@@ -79,7 +87,7 @@ final class TemplateRenderer {
     }
 
     private Identifiers identifiersFor(RenderSettings settings) {
-        return identifiers.computeIfAbsent(settings.identifierSettings(),
+        return identifiers.computeIfAbsent(overrides.applyTo(settings.identifierSettings()),
                 key -> IdentifierGenerator.generate(language, key));
     }
 }

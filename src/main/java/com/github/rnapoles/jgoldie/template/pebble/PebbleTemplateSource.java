@@ -1,12 +1,16 @@
 package com.github.rnapoles.jgoldie.template.pebble;
 
 import com.github.rnapoles.jgoldie.exception.GoldieException;
+import com.github.rnapoles.jgoldie.template.Template;
 import com.github.rnapoles.jgoldie.template.pgt.TemplateEncoding;
 import com.github.rnapoles.jgoldie.template.pgt.TemplateHeader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -22,18 +26,34 @@ import java.util.regex.Pattern;
  * {# @file-extension: cs #}
  * </pre>
  * The recognised names are {@code template-name}, {@code language}, {@code engine-name}, {@code system-version},
- * {@code author}, {@code file-extension} and {@code notes} (which may be repeated, one line each). The lines are removed
- * from {@link #text()} before the template is compiled.
+ * {@code author}, {@code file-extension} and {@code notes} (which may be repeated, one line each). Four more are
+ * informative: {@code id-case}, {@code id-separator}, {@code symbol-prefix} and {@code rule-prefix} (the identifier
+ * settings of the {@code .pgt} template a converted template came from) and {@code converted-from} (its file name);
+ * {@code skeleton --info} shows them. The lines are removed from {@link #text()} before the template is compiled.
  */
-public final class PebbleTemplateSource {
+public final class PebbleTemplateSource implements Template {
     private static final Pattern DIRECTIVE = Pattern.compile("^\\{#\\s*@([A-Za-z-]+)\\s*:\\s?(.*?)\\s*#}\\s*$");
+
+    /** The directives that {@link #settings()} reports, by the label shown for them. */
+    private static final Map<String, String> SETTING_LABELS = new LinkedHashMap<>();
+
+    static {
+        SETTING_LABELS.put("id-case", "ID case");
+        SETTING_LABELS.put("id-separator", "ID separator");
+        SETTING_LABELS.put("symbol-prefix", "Symbol prefix");
+        SETTING_LABELS.put("rule-prefix", "Rule prefix");
+        SETTING_LABELS.put("converted-from", "Converted from");
+    }
 
     private final String name;
     private final String text;
     private final TemplateHeader info;
     private final List<String> warnings;
+    private final Map<String, String> settings;
 
-    private PebbleTemplateSource(String name, String text, TemplateHeader info, List<String> warnings) {
+    private PebbleTemplateSource(String name, String text, TemplateHeader info, Map<String, String> settings,
+                                 List<String> warnings) {
+        this.settings = settings;
         this.name = name;
         this.text = text;
         this.info = info;
@@ -49,7 +69,12 @@ public final class PebbleTemplateSource {
     /** The descriptive fields; empty strings for those the template does not give. */
     public TemplateHeader info() { return info; }
 
-    public List<String> warnings() { return warnings; }
+    @Override public TemplateHeader header() { return info; }
+
+    @Override public List<String> warnings() { return warnings; }
+
+    /** The identifier settings and origin recorded by the directives, in display order, for those the template gives. */
+    @Override public Map<String, String> settings() { return settings; }
 
     /** Reads a template file (UTF-8, or Windows-1252 if it is not valid UTF-8). */
     public static PebbleTemplateSource load(Path file) {
@@ -69,6 +94,7 @@ public final class PebbleTemplateSource {
         String author = "";
         String fileExtension = "";
         List<String> notes = new ArrayList<>();
+        Map<String, String> given = new HashMap<>();
 
         int position = 0;
         int lineNumber = 0;
@@ -88,6 +114,8 @@ public final class PebbleTemplateSource {
                 case "author" -> author = value;
                 case "file-extension" -> fileExtension = value.startsWith(".") ? value.substring(1) : value;
                 case "notes" -> notes.add(value);
+                case "id-case", "id-separator", "symbol-prefix", "rule-prefix", "converted-from" ->
+                        given.put(directive.group(1).toLowerCase(Locale.ROOT), value);
                 default -> warnings.add("%s(%d): unknown directive '@%s' is ignored"
                         .formatted(name, lineNumber, directive.group(1)));
             }
@@ -95,7 +123,15 @@ public final class PebbleTemplateSource {
         }
         TemplateHeader info = new TemplateHeader(templateName, language, engineName, systemVersion, author,
                 fileExtension, String.join("\n", notes));
-        return new PebbleTemplateSource(name, text.substring(position), info, warnings);
+        Map<String, String> settings = new LinkedHashMap<>();
+        for (Map.Entry<String, String> label : SETTING_LABELS.entrySet()) {
+            String value = given.get(label.getKey());
+            if (value != null) {
+                boolean quoted = label.getKey().endsWith("separator") || label.getKey().endsWith("prefix");
+                settings.put(label.getValue(), quoted ? "'" + value + "'" : value);
+            }
+        }
+        return new PebbleTemplateSource(name, text.substring(position), info, settings, warnings);
     }
 
     private static int endOfLine(String text, int from) {

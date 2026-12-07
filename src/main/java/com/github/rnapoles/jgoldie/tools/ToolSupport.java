@@ -2,6 +2,7 @@ package com.github.rnapoles.jgoldie.tools;
 
 import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
 import com.github.rnapoles.jgoldie.grmc.CompilationResult;
+import com.github.rnapoles.jgoldie.grmc.CompilerOptions;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
 import java.io.PrintStream;
@@ -17,8 +18,13 @@ final class ToolSupport {
 
     /** A {@code .grm} file is compiled (warnings go to {@code err}); anything else is read as a compiled {@code .cgt}. */
     static Language loadGrammar(Path file, PrintStream err) {
+        return loadGrammar(file, CompilerOptions.defaults(), err);
+    }
+
+    /** As {@link #loadGrammar(Path, PrintStream)}, compiling a {@code .grm} file with the given options. */
+    static Language loadGrammar(Path file, CompilerOptions compilerOptions, PrintStream err) {
         if (file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".grm")) {
-            CompilationResult result = new GrammarCompiler().compileFile(file);
+            CompilationResult result = new GrammarCompiler(compilerOptions).compileFile(file);
             if (!result.diagnostics().all().isEmpty()) {
                 err.println(result.diagnostics().summary());
             }

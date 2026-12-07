@@ -1,0 +1,174 @@
+{# @template-name: C# - Calitha Engine #}
+{# @language: C# #}
+{# @engine-name: Calitha GOLD Parser Engine #}
+{# @author: Robert van Loenhout #}
+{# @file-extension: cs #}
+{# @id-case: UPPER #}
+{# @id-separator: _ #}
+{# @symbol-prefix: Symbol #}
+{# @rule-prefix: Rule #}
+{# @converted-from: C-Sharp_-_Calitha.pgt #}
+{# @notes: This template creates the constants for symbols #}
+{# @notes: and rules and a custom parser class that acts #}
+{# @notes: as a template for parsing any source. #}
+{# @notes: The custom objects will be created after the #}
+{# @notes: entire source has been parsed by the LALR #}
+{# @notes: parser. #}
+{% set ids = identifiers('Uppercase', '_', 'Symbol', 'Rule') %}{{ "
+" }}using System;
+using System.IO;
+using System.Runtime.Serialization;
+using com.calitha.goldparser.lalr;
+using com.calitha.commons;
+
+namespace com.calitha.goldparser
+{
+
+    [Serializable()]
+    public class SymbolException : System.Exception
+    {
+        public SymbolException(string message) : base(message)
+        {
+        }
+
+        public SymbolException(string message,
+            Exception inner) : base(message, inner)
+        {
+        }
+
+        protected SymbolException(SerializationInfo info,
+            StreamingContext context) : base(info, context)
+        {
+        }
+
+    }
+
+    [Serializable()]
+    public class RuleException : System.Exception
+    {
+
+        public RuleException(string message) : base(message)
+        {
+        }
+
+        public RuleException(string message,
+                             Exception inner) : base(message, inner)
+        {
+        }
+
+        protected RuleException(SerializationInfo info,
+                                StreamingContext context) : base(info, context)
+        {
+        }
+
+    }
+
+    enum SymbolConstants : int
+    {
+{% for symbol in symbols %}        {{ ids.symbolsPadded[symbol.index] }} = {{ symbol.indexPadded }}{{ loop.last ? ' ' : ',' }} // {{ symbol.description }}{{ "
+" }}{% endfor %}    };
+
+    enum RuleConstants : int
+    {
+{% for rule in rules %}        {{ ids.rulesPadded[rule.index] }} = {{ rule.indexPadded }}{{ loop.last ? ' ' : ',' }} // {{ rule.description }}{{ "
+" }}{% endfor %}    };
+
+    public class MyParser
+    {
+        private LALRParser parser;
+
+        public MyParser(string filename)
+        {
+            FileStream stream = new FileStream(filename,
+                                               FileMode.Open, 
+                                               FileAccess.Read, 
+                                               FileShare.Read);
+            Init(stream);
+            stream.Close();
+        }
+
+        public MyParser(string baseName, string resourceName)
+        {
+            byte[] buffer = ResourceUtil.GetByteArrayResource(
+                System.Reflection.Assembly.GetExecutingAssembly(),
+                baseName,
+                resourceName);
+            MemoryStream stream = new MemoryStream(buffer);
+            Init(stream);
+            stream.Close();
+        }
+
+        public MyParser(Stream stream)
+        {
+            Init(stream);
+        }
+
+        private void Init(Stream stream)
+        {
+            CGTReader reader = new CGTReader(stream);
+            parser = reader.CreateNewParser();
+            parser.TrimReductions = false;
+            parser.StoreTokens = LALRParser.StoreTokensMode.NoUserObject;
+
+            parser.OnTokenError += new LALRParser.TokenErrorHandler(TokenErrorEvent);
+            parser.OnParseError += new LALRParser.ParseErrorHandler(ParseErrorEvent);
+        }
+
+        public void Parse(string source)
+        {
+            NonterminalToken token = parser.Parse(source);
+            if (token != null)
+            {
+                Object obj = CreateObject(token);
+                //todo: Use your object any way you like
+            }
+        }
+
+        private Object CreateObject(Token token)
+        {
+            if (token is TerminalToken)
+                return CreateObjectFromTerminal((TerminalToken)token);
+            else
+                return CreateObjectFromNonterminal((NonterminalToken)token);
+        }
+
+        private Object CreateObjectFromTerminal(TerminalToken token)
+        {
+            switch (token.Symbol.Id)
+            {
+{% for symbol in symbols %}                case (int)SymbolConstants.{{ ids.symbols[symbol.index] }} :
+                //{{ symbol.description }}{{ "
+" }}                //todo: Create a new object that corresponds to the symbol
+                return null;
+
+{% endfor %}            }
+            throw new SymbolException("Unknown symbol");
+        }
+
+        public Object CreateObjectFromNonterminal(NonterminalToken token)
+        {
+            switch (token.Rule.Id)
+            {
+{% for rule in rules %}                case (int)RuleConstants.{{ ids.rules[rule.index] }} :
+                //{{ rule.description }}{{ "
+" }}                //todo: Create a new object using the stored tokens.
+                return null;
+
+{% endfor %}            }
+            throw new RuleException("Unknown rule");
+        }
+
+        private void TokenErrorEvent(LALRParser parser, TokenErrorEventArgs args)
+        {
+            string message = "Token error with input: '"+args.Token.ToString()+"'";
+            //todo: Report message to UI?
+        }
+
+        private void ParseErrorEvent(LALRParser parser, ParseErrorEventArgs args)
+        {
+            string message = "Parse error caused by token: '"+args.UnexpectedToken.ToString()+"'";
+            //todo: Report message to UI?
+        }
+
+    }
+}

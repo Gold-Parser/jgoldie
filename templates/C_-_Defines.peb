@@ -1,0 +1,15 @@
+{# @template-name: C (ANSI) - Defines #}
+{# @language: ANSI C #}
+{# @engine-name: None #}
+{# @author: Justin Holmes #}
+{# @file-extension: h #}
+{# @id-case: UPPER #}
+{# @id-separator: _ #}
+{# @symbol-prefix: PS #}
+{# @rule-prefix: PS #}
+{# @converted-from: C_-_Defines.pgt #}
+{# @notes: This template creates a set of ANSI C defines for the grammar's symbols and rules. #}
+{% set ids = identifiers('Uppercase', '_', 'PS', 'PS') %}{% for symbol in symbols %}#define {{ ids.symbolsPadded[symbol.index] }} {{ symbol.index }} /* {{ symbol.description }} */
+{% endfor %}{{ "
+" }}{% for rule in rules %}#define {{ ids.rulesPadded[rule.index] }} {{ rule.indexPadded }} /* {{ rule.description }} */
+{% endfor %}

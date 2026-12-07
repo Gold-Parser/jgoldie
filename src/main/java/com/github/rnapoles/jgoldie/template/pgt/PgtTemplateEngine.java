@@ -2,10 +2,15 @@ package com.github.rnapoles.jgoldie.template.pgt;
 
 import com.github.rnapoles.jgoldie.exception.GoldieException;
 import com.github.rnapoles.jgoldie.model.Language;
+import com.github.rnapoles.jgoldie.template.GenerationOptions;
+import com.github.rnapoles.jgoldie.template.IdentifierOverrides;
+import com.github.rnapoles.jgoldie.template.Template;
+import com.github.rnapoles.jgoldie.template.TemplateEngineInterface;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Generates source code (a "skeleton program") by expanding a {@link ProgramTemplate} with the tables of a
@@ -18,7 +23,7 @@ import java.util.Objects;
  * new PgtCodeGenerator().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
  * }</pre>
  */
-public final class PgtTemplateEngine {
+public final class PgtTemplateEngine implements TemplateEngineInterface {
     private final GeneratorOptions options;
 
     public PgtTemplateEngine() {
@@ -27,6 +32,23 @@ public final class PgtTemplateEngine {
 
     public PgtTemplateEngine(GeneratorOptions options) {
         this.options = Objects.requireNonNull(options, "options");
+    }
+
+    @Override public String name() { return "GOLD program template"; }
+
+    @Override public Set<String> fileExtensions() { return Set.of("pgt"); }
+
+    @Override public Template load(Path file) { return ProgramTemplate.load(file); }
+
+    /** The identifier settings in {@code options} override those of the template's tags, wherever they appear. */
+    @Override
+    public String generate(Template template, Language language, Path outputFile, GenerationOptions options) {
+        if (!(template instanceof ProgramTemplate program)) {
+            throw new IllegalArgumentException("Not a GOLD program template: " + template);
+        }
+        Objects.requireNonNull(language, "language");
+        return new TemplateRenderer(language, options.lineSeparator(), outputFile, options.identifiers())
+                .render(program);
     }
 
     /** Expands the template. The output-file variables ({@code %OutputFile%}...) are empty. */

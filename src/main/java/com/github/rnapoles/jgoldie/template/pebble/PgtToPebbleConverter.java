@@ -68,7 +68,7 @@ public final class PgtToPebbleConverter {
             convertNodes(template.nodes(), new Frame(null), RenderSettings.defaults());
 
             StringBuilder text = new StringBuilder();
-            appendDirectives(text, template.header());
+            appendDirectives(text, template);
             Emitter head = new Emitter();
             identifierVariables.forEach((settings, variable) -> head.tag("{% set " + variable + " = identifiers("
                     + quote(idCaseName(settings.idCase())) + ", " + quote(settings.separator()) + ", "
@@ -79,16 +79,32 @@ public final class PgtToPebbleConverter {
             return new PebbleConversion(text.toString(), template.warnings());
         }
 
-        private static void appendDirectives(StringBuilder text, TemplateHeader header) {
+        private static void appendDirectives(StringBuilder text, ProgramTemplate template) {
+            TemplateHeader header = template.header();
             directive(text, "template-name", header.templateName());
             directive(text, "language", header.language());
             directive(text, "engine-name", header.engineName());
             directive(text, "system-version", header.systemVersion());
             directive(text, "author", header.author());
             directive(text, "file-extension", header.fileExtension());
+            RenderSettings settings = template.initialSettings();
+            alwaysDirective(text, "id-case", String.valueOf(settings.idCase()));
+            alwaysDirective(text, "id-separator", settings.idSeparator());
+            alwaysDirective(text, "symbol-prefix", settings.symbolPrefix());
+            alwaysDirective(text, "rule-prefix", settings.rulePrefix());
+            directive(text, "converted-from", fileName(template.source()));
             if (!header.notes().isEmpty()) {
                 header.notes().lines().forEach(line -> directive(text, "notes", line));
             }
+        }
+
+        /** The last part of a path, whichever separator it uses. */
+        private static String fileName(String path) {
+            return path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        }
+
+        private static void alwaysDirective(StringBuilder text, String key, String value) {
+            text.append("{# @").append(key).append(": ").append(value.replace("#}", "# }")).append(" #}\n");
         }
 
         private static void directive(StringBuilder text, String key, String value) {

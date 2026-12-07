@@ -1,5 +1,6 @@
 package com.github.rnapoles.jgoldie.grmc.lalr;
 
+import com.github.rnapoles.jgoldie.grmc.ConflictPolicy;
 import com.github.rnapoles.jgoldie.grmc.Diagnostics;
 import com.github.rnapoles.jgoldie.model.LalrAction;
 import com.github.rnapoles.jgoldie.model.LalrActionType;
@@ -65,6 +66,12 @@ public final class ReduceReduceChecker {
     public static void check(List<LalrState> table, List<Symbol> symbols, IntFunction<String> ruleText,
                              Diagnostics diagnostics, Token location, LalrAnalysis analysis,
                              IntFunction<Token> ruleLocation) {
+        check(table, symbols, ruleText, diagnostics, location, analysis, ruleLocation, ConflictPolicy.SHIFT);
+    }
+
+    public static void check(List<LalrState> table, List<Symbol> symbols, IntFunction<String> ruleText,
+                             Diagnostics diagnostics, Token location, LalrAnalysis analysis,
+                             IntFunction<Token> ruleLocation, ConflictPolicy policy) {
         ConflictExplainer explainer = analysis == null ? null : new ConflictExplainer(analysis);
         for (Conflict conflict : find(table)) {
             StringBuilder lookaheads = new StringBuilder();
@@ -73,13 +80,17 @@ public final class ReduceReduceChecker {
             conflict.rules().forEach(id -> rules.append("\n    ").append(ruleText.apply(id)));
 
             Token at = conflict.rules().isEmpty() ? null : ruleLocation.apply(conflict.rules().get(0));
-            diagnostics.warning(at != null ? at : location,
-                    ("Reduce-Reduce conflict:\n"
+            String message = ("Reduce-Reduce conflict:\n"
                             + "  In LALR State #%s\n"
                             + "  When next token is one of:%s\n"
                             + "  Don't know which rule to reduce:%s\n%s")
                             .formatted(conflict.state(), lookaheads, rules, explainer == null ? ""
-                                    : explainer.reduceReduce(conflict.state(), conflict.symbols().get(0))));
+                                    : explainer.reduceReduce(conflict.state(), conflict.symbols().get(0)));
+            if (policy == ConflictPolicy.STRICT) {
+                diagnostics.error(at != null ? at : location, message);
+            } else {
+                diagnostics.warning(at != null ? at : location, message);
+            }
         }
     }
 }

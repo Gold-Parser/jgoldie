@@ -1,13 +1,13 @@
 # Pebble templates
 
-`goldie pebble` generates code by rendering a [Pebble](https://pebbletemplates.io/) template with the tables of a
+`goldie skeleton` generates code by rendering a [Pebble](https://pebbletemplates.io/) template with the tables of a
 compiled grammar. It does what a GOLD program template (`.pgt`) does, with a real template language: loops,
 conditions, variables, filters and functions, and no limit on how the tables are combined.
 
 ```
-goldie pebble constants.peb lang/calc.cgt -o Calc.java      # a compiled grammar
-goldie pebble constants.peb lang/calc.grm -o Calc.java      # a .grm is compiled first
-goldie pebble --info constants.peb                          # show the template's description only
+goldie skeleton lang/calc.cgt constants.peb -o Calc.java      # a compiled grammar
+goldie skeleton lang/calc.grm constants.peb -o Calc.java      # a .grm is compiled first
+goldie skeleton --info constants.peb                          # show the template's description only
 goldie pgt2pebble templates/C_-_Constants_Only.pgt          # convert a .pgt into a Pebble template
 ```
 
@@ -15,11 +15,11 @@ By convention a Pebble template has the extension `.peb`. Its text is rendered o
 the grammar, and the result is saved as `-o` says (default: the grammar's name plus the template's `file-extension`
 directive, or `txt`).
 
-## Options of `goldie pebble`
+## Options of `goldie skeleton`
 
 | Option | Meaning |
 |---|---|
-| `-o, --out <filename>` | Output file; missing folders are created |
+| `-o, --output <file>` | Output file; missing folders are created |
 | `--eol <lf\|crlf\|platform>` | Line endings of the generated file; every line ending the template produces is replaced (default: platform) |
 | `--charset <name>` | Encoding of the generated file (default: UTF-8) |
 | `--id-case <case>` | Capitalisation of the identifiers in the model's `id` variables: `ProperCase` (default), `Camelcase`, `Uppercase`, `Lowercase` or `None` |
@@ -29,9 +29,10 @@ directive, or `txt`).
 | `--no-rule-body` | Rule identifiers use only the rule's head, not the terminals of its body |
 | `--lenient` | An unknown variable produces nothing instead of an error |
 | `--info` | Show the template's directives instead of generating anything |
+| `--list`, `--templates-dir`, `--language`, `--engine`, `--system-version`, `--file`, `--markdown` | List the templates of a directory; see `goldie skeleton --help` |
 
 By default a template that mentions a variable that does not exist **fails**, so a typo such as `symbol.nam` is
-reported instead of silently producing an empty string. `--lenient` turns that off.
+reported instead of silently producing an empty string `--lenient` turns that off.
 
 ## The shape of a template
 
@@ -281,7 +282,7 @@ public interface {{ output.fileBase }} {
 The empty line after the line that ends with `}}` is deliberate; see [Things to watch](#things-to-watch).
 
 ```
-goldie pebble constants.peb lang/calc.cgt -o Constants.java
+goldie skeleton lang/calc.cgt constants.peb -o Constants.java
 ```
 
 The class is named after the output file, so the file and the class always agree.

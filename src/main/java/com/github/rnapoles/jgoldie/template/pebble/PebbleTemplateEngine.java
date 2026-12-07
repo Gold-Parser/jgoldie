@@ -2,6 +2,10 @@ package com.github.rnapoles.jgoldie.template.pebble;
 
 import com.github.rnapoles.jgoldie.exception.GoldieException;
 import com.github.rnapoles.jgoldie.model.Language;
+import com.github.rnapoles.jgoldie.template.GenerationOptions;
+import com.github.rnapoles.jgoldie.template.Template;
+import com.github.rnapoles.jgoldie.template.TemplateEngineInterface;
+import com.github.rnapoles.jgoldie.template.pgt.IdentifierSettings;
 import io.pebbletemplates.pebble.PebbleEngine;
 import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.loader.StringLoader;
@@ -11,6 +15,7 @@ import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import java.util.regex.Matcher;
 
@@ -32,7 +37,7 @@ import java.util.regex.Matcher;
  * {% endfor %}
  * </pre>
  */
-public final class PebbleTemplateEngine {
+public final class PebbleTemplateEngine implements TemplateEngineInterface {
     private final PebbleOptions options;
 
     public PebbleTemplateEngine() {
@@ -41,6 +46,26 @@ public final class PebbleTemplateEngine {
 
     public PebbleTemplateEngine(PebbleOptions options) {
         this.options = Objects.requireNonNull(options, "options");
+    }
+
+    @Override public String name() { return "Pebble"; }
+
+    @Override public Set<String> fileExtensions() { return Set.of("peb", "pebble"); }
+
+    @Override public Template load(Path file) { return PebbleTemplateSource.load(file); }
+
+    /** The options of this engine instance are replaced by {@code options}. */
+    @Override
+    public String generate(Template template, Language language, Path outputFile, GenerationOptions options) {
+        if (!(template instanceof PebbleTemplateSource source)) {
+            throw new IllegalArgumentException("Not a Pebble template: " + template);
+        }
+        PebbleOptions pebbleOptions = PebbleOptions.defaults()
+                .withLineSeparator(options.lineSeparator())
+                .withCharset(options.charset())
+                .withIdentifiers(options.identifiers().applyTo(IdentifierSettings.defaults()))
+                .withStrictVariables(options.strictVariables());
+        return new PebbleTemplateEngine(pebbleOptions).generate(source, language, outputFile);
     }
 
     /** Renders the template. The {@code output} variables are empty. */

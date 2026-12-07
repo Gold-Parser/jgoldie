@@ -1,10 +1,13 @@
 package com.github.rnapoles.jgoldie.template.pgt;
 
 import com.github.rnapoles.jgoldie.exception.GoldieException;
+import com.github.rnapoles.jgoldie.template.Template;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A parsed GOLD Parser Builder program template ({@code .pgt}): the header fields plus a tree of text,
@@ -15,7 +18,7 @@ import java.util.List;
  * String code = new PgtCodeGenerator().generate(template, language);
  * }</pre>
  */
-public final class ProgramTemplate {
+public final class ProgramTemplate implements Template {
     private final String source;
     private final TemplateHeader header;
     private final List<TemplateNode> nodes;
@@ -73,13 +76,24 @@ public final class ProgramTemplate {
     /** Where the template came from (for messages). */
     public String source() { return source; }
 
-    public TemplateHeader header() { return header; }
+    @Override public TemplateHeader header() { return header; }
 
     /** The top-level nodes in order: text lines, settings and blocks. */
     public List<TemplateNode> nodes() { return nodes; }
 
     /** Things that are probably mistakes but do not stop the template from working, such as unknown tags. */
-    public List<String> warnings() { return warnings; }
+    @Override public List<String> warnings() { return warnings; }
+
+    /** The identifier settings declared in the template's header. */
+    @Override
+    public Map<String, String> settings() {
+        Map<String, String> settings = new LinkedHashMap<>();
+        settings.put("ID case", String.valueOf(initialSettings.idCase()));
+        settings.put("ID separator", "'" + initialSettings.idSeparator() + "'");
+        settings.put("Symbol prefix", "'" + initialSettings.symbolPrefix() + "'");
+        settings.put("Rule prefix", "'" + initialSettings.rulePrefix() + "'");
+        return settings;
+    }
 
     /** The ID and delimiter settings declared in the template's header (what a user would see listed). */
     public RenderSettings initialSettings() { return initialSettings; }

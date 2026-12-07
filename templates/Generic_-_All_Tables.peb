@@ -1,0 +1,97 @@
+{# @template-name: Generic - All Tables #}
+{# @language: None #}
+{# @engine-name: None #}
+{# @author: Devin Cook #}
+{# @file-extension: txt #}
+{# @id-case: PROPER #}
+{# @id-separator: _ #}
+{# @symbol-prefix: Symbol #}
+{# @rule-prefix: Rule #}
+{# @converted-from: Generic_-_All_Tables.pgt #}
+{# @notes: This template outputs all the tables using formatted text. The examples used in the documentation were made using this template. #}
+{% set ids = identifiers('ProperCase', '_', 'Symbol', 'Rule') %}=============================================== 
+PARAMETERS
+===============================================
+Name             : {{ grammar.name }}{{ "
+" }}Version          : {{ grammar.version }}{{ "
+" }}Author           : {{ grammar.author }}{{ "
+" }}About            : {{ grammar.about }}{{ "
+" }}Case Sensitive   : {{ grammar.caseSensitive ? 'True' : 'False' }}{{ "
+" }}Start Symbol     : {{ grammar.startSymbol }}{{ "
+" }}{{ "
+" }}Output File Path : {{ output.filePath }}{{ "
+" }}Output Path      : {{ output.path }}{{ "
+" }}Output File      : {{ output.file }}{{ "
+" }}Output File Base : {{ output.fileBase }}{{ "
+" }}{{ "
+" }}{{ "
+" }}=============================================== 
+SYMBOL CONSTANTS
+===============================================
+{% for symbol in symbols %}{{ ids.symbolsPadded[symbol.index] }} = {{ symbol.index }}{{ "
+" }}{% endfor %}{{ "
+" }}=============================================== 
+RULE CONSTANTS
+===============================================
+{% for rule in rules %}{{ ids.rulesPadded[rule.index] }} = {{ rule.index }}{{ "
+" }}{% endfor %}{{ "
+" }}=============================================== 
+SYMBOL TABLE
+===============================================
+Table Count: {{ symbols | length }}{{ "
+" }}{% for symbol in symbols %}   Symbol {{ symbol.index }}{{ "
+" }}      Name: {{ symbol.name }}{{ "
+" }}      ID: {{ ids.symbols[symbol.index] }}{{ "
+" }}      Value: {{ symbol.index }}{{ "
+" }}      Kind: {{ symbol.kind }}{{ "
+" }}{{ "
+" }}{% endfor %}{{ "
+" }}=============================================== 
+RULE TABLE
+===============================================
+Table Count: {{ rules | length }}{{ "
+" }}{% for rule in rules %}   Rule {{ rule.index }}{{ "
+" }}      Value: {{ rule.index }}{{ "
+" }}      Nonterminal: {{ rule.nonterminalIndex }}{{ "
+" }}      Description: {{ rule.description }}{{ "
+" }}      Symbol Count: {{ rule.symbolCount }}{{ "
+" }}      Rule Symbols:
+{% for ruleSymbol in rule.symbolIndices %}         {{ ruleSymbol }}{{ "
+" }}{% endfor %}{{ "
+" }}{% endfor %}{{ "
+" }}=============================================== 
+CHARACTER SET TABLE
+===============================================
+Table Count: {{ charSets | length }}{{ "
+" }}{% for charSet in charSets %}   Set {{ charSet.index }} 
+      Char Count    : {{ charSet.count }} 
+      Chars (XML)   : {{ charSet.xml }} 
+      Chars (List)  : {{ charSet.chars | join(', ') }}{{ "
+" }}      Chars (Range) : {{ rangeList(charSet.index, '..', ',') }}{{ "
+" }}      Individual Characters:
+{% for codePoint in charSet.chars %}         {{ codePoint }}{{ "
+" }}{% endfor %}{{ "
+" }}{% endfor %}{{ "
+" }}=============================================== 
+DFA TABLE
+===============================================
+Table Count: {{ dfa.states | length }}{{ "
+" }}Initial State: {{ dfa.initialState }}{{ "
+" }}{% for dfaState in dfa.states %}   State {{ dfaState.index }}{{ "
+" }}      Accept: {{ dfaState.acceptIndex }}{{ "
+" }}      Edge Count: {{ dfaState.edgeCount }}{{ "
+" }}      Edges:
+{% for dfaEdge in dfaState.edges %}         Set {{ dfaEdge.charSetIndex }} : Goto {{ dfaEdge.target }}{{ "
+" }}{% endfor %}{{ "
+" }}{% endfor %}{{ "
+" }}=============================================== 
+LALR TABLE
+===============================================
+Table Count: {{ lalr.states | length }}{{ "
+" }}Initial State: {{ lalr.initialState }}{{ "
+" }}{% for lalrState in lalr.states %}   State {{ lalrState.index }}   
+      Action Count: {{ lalrState.actionCount }}{{ "
+" }}      Actions:
+{% for lalrAction in lalrState.actions %}         Symbol {{ lalrAction.symbolIndex }} : {{ lalrAction.actionName }} ({{ lalrAction.action }}) : Target {{ lalrAction.value }}{{ "
+" }}{% endfor %}{{ "
+" }}{% endfor %}

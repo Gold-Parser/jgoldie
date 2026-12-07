@@ -62,9 +62,9 @@ Tests run from the project root because they read `lang/`.
 | `goldie.grmc.ast` | What a `.grm` file defines: `GrammarModel`, immutable regex AST, `GrammarAstBuilder`, built-in character sets, `NameTable` |
 | `goldie.grmc.nfa` / `.dfa` | Regex to NFA (Thompson), case / ANSI `CharacterMapping`s, epsilon closures; subset construction to the lexer DFA |
 | `goldie.grmc.lalr` | LR(0) automaton, FIRST/nullable analysis, lookahead derivation, conflict reporting, action table |
-| `goldie.template` | `.pgt` program templates (and the case styles behind the Pebble filters): `ProgramTemplate` (parse), `PgtTemplateEngine` (expand), block bindings, identifier generation |
+| `goldie.template` | `TemplateEngineInterface` (what every template engine implements) and `TemplateEngineRegistry` (finds the engine by template file extension); `.pgt` program templates (and the case styles behind the Pebble filters): `ProgramTemplate` (parse), `PgtTemplateEngine` (expand), block bindings, identifier generation |
 | `goldie.pebble` | Pebble templates: `PebbleTemplateEngine`, `PebbleModel` (the variables), `GoldieExtension` (filters and functions), `PgtToPebbleConverter`, `PebbleTemplateSource` |
-| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `GrmcAllCommand`, `SkeletonCommand`, `PebbleCommand`, `PgtToPebbleCommand`, `CgtDumper`, tree formatters |
+| `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `GrmcAllCommand`, `SkeletonCommand`, `PgtToPebbleCommand`, `CgtDumper`, tree formatters |
 | `goldie.samples` | Calculator and generic-parse samples |
 
 ## Design: patterns and principles
@@ -180,7 +180,7 @@ new PgtTemplateEngine().generateToFile(template, language, Path.of("Calc." + tem
 ```
 
 ```
-java -jar target/goldie-1.0.jar skeleton templates/C_-_Defines.pgt lang/calc.grm -o calc.h
+java -jar target/goldie-1.0.jar skeleton lang/calc.grm templates/C_-_Defines.pgt -o calc.h
 java -jar target/goldie-1.0.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
 ```
 
@@ -237,7 +237,7 @@ String code = new PebbleTemplateEngine().generate(template, language);
 ```
 
 ```
-java -jar target/goldie-1.0.jar pebble constants.peb lang/calc.grm -o Calc.java      # --info, --eol, --charset, --id-case ...
+java -jar target/goldie-1.0.jar skeleton lang/calc.grm constants.peb -o Calc.java      # --info, --list, --eol, --charset, --id-case ...
 java -jar target/goldie-1.0.jar pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
 ```
 
@@ -283,7 +283,7 @@ A list is treated as its words, so `{{ rule.words | PascalCase }}` works. **Func
 
 **Descriptive fields.** A Pebble template can carry the same descriptive fields as a `.pgt` template as comment lines at the very start of the file,
 for example `{# @template-name: ... #}`, `{# @language: ... #}`, `{# @system-version: ... #}`, `{# @file-extension: java #}` (also `engine-name`, `author`,
-`notes`). They are removed before the template is compiled; `pebble --info` shows them and the file extension names the default output file.
+`notes`). They are removed before the template is compiled; `skeleton --info` shows them and the file extension names the default output file.
 
 **Converting a `.pgt` template.** `pgt2pebble` produces a Pebble template that renders to the same text as the original: blocks become `for` loops,
 every `%Variable%` becomes the expression it means in its block, `%Delimiter%` becomes `loop.last ? ... : ...`, and the `##ID-*` settings (also those set inside a

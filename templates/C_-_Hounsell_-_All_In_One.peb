@@ -1,0 +1,136 @@
+{# @template-name: C (ISO/IEC 9899:1990) - All In One #}
+{# @language: C (ISO/IEC 9899:1990) #}
+{# @engine-name: None #}
+{# @author: Devin Cook, and Mathew Hounsell #}
+{# @file-extension: c #}
+{# @id-case: PROPER #}
+{# @id-separator: _ #}
+{# @symbol-prefix: Symbol #}
+{# @rule-prefix: Rule #}
+{# @converted-from: C_-_Hounsell_-_All_In_One.pgt #}
+{# @notes: This template creates a single code file parser for the gramma. #}
+{# @notes: (Well it will when it's complete.) #}
+{% set ids = identifiers('ProperCase', '_', 'Symbol', 'Rule') %}/*
+ * REMEMBER, THIS IS A GENERATED FILE.
+ *
+
+ * {{ grammar.name }}{{ "
+" }} * Version {{ grammar.version }}{{ "
+" }} * Author {{ grammar.author }}{{ "
+" }} *
+ * {{ grammar.about }}{{ "
+" }} *
+ * FYI
+ *     Case Sensitive: {{ grammar.caseSensitive ? 'True' : 'False' }}{{ "
+" }} *     Start Symbol: {{ grammar.startSymbol }}{{ "
+" }} */
+
+#include <stddef.h>
+
+
+/*==============================================================================
+ * Engine Declares
+ */
+typedef void * GlobalHandle;
+typedef void * ContextHandle;
+typedef void * TerminalHandle;
+typedef void * RuleHandle
+
+/*----------------------------------------------------------------------------*/
+#define CONTEXT_HANDLE_NULL NULL
+
+
+/*============================================================================
+ * Gramma Declares
+ */
+
+/*
+ * Symbols Constants and Prototypes
+ */
+{% for symbol in symbols %}    /*
+     * {{ symbol.description }}{{ "
+" }}     */
+    static int const {{ ids.symbols[symbol.index] }}__Value = {{ symbol.indexPadded }};
+    static ContextHandle {{ ids.symbols[symbol.index] }}__Action(GlobalHandle global_h, ContextHandle context_h);
+
+{% endfor %}{{ "
+" }}/*----------------------------------------------------------------------------*/
+/*
+ * Rule Constants and Prototypes
+ */
+{% for rule in rules %}    /*
+     * {{ rule.description }}{{ "
+" }}     */
+    static int const {{ ids.rules[rule.index] }}__Value = {{ rule.indexPadded }};
+    static ContextHandle {{ ids.rules[rule.index] }}__Action(GlobalHandle global_h, ContextHandle context_h);
+
+{% endfor %}{{ "
+" }}/*==============================================================================
+ * Gramma Defines
+ */
+
+/*
+ * Symbols Implementations
+ */
+{% for symbol in symbols %}    /*
+     * {{ symbol.description }}{{ "
+" }}     */
+    static ContextHandle {{ ids.symbols[symbol.index] }}__Action(GlobalHandle global_h, ContextHandle context_h);
+    {
+        return (context_h); /* Usually Use Same Context*/
+    }
+
+{% endfor %}{{ "
+" }}/*----------------------------------------------------------------------------*/
+/*
+ * Rule Implementations
+ */
+{% for rule in rules %}    /*
+     * {{ rule.description }}{{ "
+" }}     */
+    static ContextHandle {{ ids.rules[rule.index] }}__Action(GlobalHandle global_h, ContextHandle context_h)
+    {
+        return (context_h); /* Usually Use Same Context */
+    }
+
+{% endfor %}{{ "
+" }}/*==============================================================================
+ * Engine Defines
+ */
+static ContextHandle 
+Choose_Symbol_Action
+(
+    GlobalHandle                        global_h
+    GlobalHandle                        context_h
+    int                                 id
+)
+{
+    switch (id)
+    {
+{% for symbol in symbols %}    case {{ ids.symbols[symbol.index] }} :
+        return ({{ ids.symbols[symbol.index] }}__Action(global_h, context_h)); // {{ symbol.description }}{{ "
+" }}{% endfor %}    }
+    return (CONTEXT_HANDLE_NULL);
+}
+
+static ContextHandle 
+Choose_Rule_Action
+(
+    GlobalHandle                        global_h
+    GlobalHandle                        context_h
+    int                                 id
+)
+{
+    switch (id)
+    {
+{% for rule in rules %}    case {{ ids.rules[rule.index] }} :
+        return ({{ ids.rules[rule.index] }}__Action(global_h, context_h)); // {{ rule.description }}{{ "
+" }}{% endfor %}    }
+    return (CONTEXT_HANDLE_NULL);
+}
+
+/*------------------------------------------------------------------------------
+ * Gritty Engine Details
+ */
+
+

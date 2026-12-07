@@ -8,8 +8,8 @@ the project root; `goldie` stands for `java -jar target/goldie-1.0.jar`.
 ## Use a template
 
 ```
-goldie skeleton lang/samples/templates/01-header.pgt lang/calc.grm
-goldie skeleton lang/samples/templates/03-constants-java.pgt lang/calc.cgt -o Constants.java
+goldie skeleton lang/calc.grm lang/samples/templates/01-header.pgt
+goldie skeleton lang/calc.cgt lang/samples/templates/03-constants-java.pgt -o Constants.java
 goldie skeleton --info lang/samples/templates/01-header.pgt
 ```
 

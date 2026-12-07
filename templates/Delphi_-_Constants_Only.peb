@@ -1,0 +1,18 @@
+{# @template-name: Delphi - Constants Only #}
+{# @language: Delphi #}
+{# @engine-name: None #}
+{# @author: Devin Cook #}
+{# @file-extension: pas #}
+{# @id-case: UPPER #}
+{# @id-separator: _ #}
+{# @symbol-prefix: Symbol #}
+{# @rule-prefix: Rule #}
+{# @converted-from: Delphi_-_Constants_Only.pgt #}
+{# @notes: This template creates to set of Delphi enumerated constants for the grammar's symbols and rules. #}
+{% set ids = identifiers('Uppercase', '_', 'Symbol', 'Rule') %}type SymbolConstants = (
+{% for symbol in symbols %}   {{ ids.symbolsPadded[symbol.index] }} = {{ symbol.indexPadded }}{{ loop.last ? ' ' : ',' }} (* {{ symbol.description }} *)
+{% endfor %});
+
+type RuleConstants = (
+{% for rule in rules %}   {{ ids.rulesPadded[rule.index] }} = {{ rule.indexPadded }}{{ loop.last ? ' ' : ',' }} (* {{ rule.description }} *)
+{% endfor %});

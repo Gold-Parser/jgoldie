@@ -1,5 +1,6 @@
 package com.github.rnapoles.jgoldie.grmc.lalr;
 
+import com.github.rnapoles.jgoldie.grmc.ConflictPolicy;
 import com.github.rnapoles.jgoldie.grmc.Diagnostics;
 import com.github.rnapoles.jgoldie.model.LalrAction;
 import com.github.rnapoles.jgoldie.model.LalrActionType;
@@ -65,6 +66,7 @@ public final class LalrGenerator {
     private final Token errorLocation;
     private final IntFunction<String> ruleText;
     private IntFunction<Token> ruleLocation = id -> null;
+    private ConflictPolicy conflictPolicy = ConflictPolicy.SHIFT;
 
     private final List<List<Integer>> rulesBySymbol = new ArrayList<>();
     private BitSet[] firstTerminals;
@@ -320,15 +322,27 @@ public final class LalrGenerator {
                 StringBuilder rulesText = new StringBuilder();
                 ruleIds.forEach(ruleId -> rulesText.append("\n    ").append(ruleText.apply(ruleId)));
                 Token at = ruleLocation.apply(ruleIds.get(0));
-                diagnostics.warning(at != null ? at : errorLocation,
-                        ("Shift-Reduce conflict, assuming shift:\n"
+                boolean strict = conflictPolicy == ConflictPolicy.STRICT;
+                String message = ((strict ? "Shift-Reduce conflict:\n" : "Shift-Reduce conflict, assuming shift:\n")
                                 + "  In LALR State #%s\n"
                                 + "  Either shift: %s\n"
                                 + "  Or reduce a rule: %s\n%s")
                                 .formatted(stateId, symbols.get(terminal).name(), rulesText,
-                                        explainer.shiftReduce(stateId, terminal, ruleIds)));
+                                        explainer.shiftReduce(stateId, terminal, ruleIds));
+                Token location = at != null ? at : errorLocation;
+                if (strict) {
+                    diagnostics.error(location, message);
+                } else {
+                    diagnostics.warning(location, message);
+                }
             });
         }
+    }
+
+    /** With {@link ConflictPolicy#STRICT} a shift/reduce conflict is reported as an error instead of a warning. */
+    public LalrGenerator withConflictPolicy(ConflictPolicy policy) {
+        this.conflictPolicy = policy;
+        return this;
     }
 
     /** Reports conflicts at the grammar rule involved instead of at the error location. */
