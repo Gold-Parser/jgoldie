@@ -10,7 +10,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 
-import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.PgtTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  */
 class StaticLanguageTemplateTest {
     private static final ProgramTemplate TEMPLATE = ProgramTemplate.load(Path.of("templates", "Java_-_Static_Language.pgt"));
-    private static final CodeGenerator GENERATOR = new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n"));
+    private static final PgtTemplateEngine GENERATOR = new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n"));
 
     @Test
     void theTemplateHasNoWarningsAndDeclaresItsOwnHeader() {

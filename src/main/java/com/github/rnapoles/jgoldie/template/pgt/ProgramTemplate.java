@@ -8,11 +8,11 @@ import java.util.List;
 
 /**
  * A parsed GOLD Parser Builder program template ({@code .pgt}): the header fields plus a tree of text,
- * settings and blocks. Instances are immutable; expand one with {@link CodeGenerator}.
+ * settings and blocks. Instances are immutable; expand one with {@link PgtTemplateEngine}.
  *
  * <pre>{@code
  * ProgramTemplate template = ProgramTemplate.load(Path.of("templates/C_-_Defines.pgt"));
- * String code = new CodeGenerator().generate(template, language);
+ * String code = new PgtCodeGenerator().generate(template, language);
  * }</pre>
  */
 public final class ProgramTemplate {

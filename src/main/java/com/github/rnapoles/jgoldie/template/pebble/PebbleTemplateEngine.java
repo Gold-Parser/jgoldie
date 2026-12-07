@@ -22,7 +22,7 @@ import java.util.regex.Matcher;
  *
  * <pre>{@code
  * PebbleTemplateSource template = PebbleTemplateSource.load(Path.of("constants.peb"));
- * String code = new PebbleCodeGenerator().generate(template, language);
+ * String code = new PebbleTemplateEngine().generate(template, language);
  * }</pre>
  *
  * Example template:
@@ -32,14 +32,14 @@ import java.util.regex.Matcher;
  * {% endfor %}
  * </pre>
  */
-public final class PebbleCodeGenerator {
+public final class PebbleTemplateEngine {
     private final PebbleOptions options;
 
-    public PebbleCodeGenerator() {
+    public PebbleTemplateEngine() {
         this(PebbleOptions.defaults());
     }
 
-    public PebbleCodeGenerator(PebbleOptions options) {
+    public PebbleTemplateEngine(PebbleOptions options) {
         this.options = Objects.requireNonNull(options, "options");
     }
 

@@ -3,7 +3,7 @@ package com.github.rnapoles.jgoldie.template;
 import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.PgtTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 
@@ -50,6 +50,6 @@ final class Fixtures {
     /** Expands template text with LF line endings. */
     static String expand(String templateText, Language language) {
         ProgramTemplate template = ProgramTemplate.parse(templateText, "inline.pgt");
-        return new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n")).generate(template, language);
+        return new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n")).generate(template, language);
     }
 }

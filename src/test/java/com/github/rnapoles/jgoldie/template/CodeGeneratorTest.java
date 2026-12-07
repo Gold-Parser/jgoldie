@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
-import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.PgtTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import org.junit.jupiter.api.Test;
@@ -146,7 +146,7 @@ class CodeGeneratorTest {
     @Test
     void outputFileVariablesComeFromTheTargetPath() {
         ProgramTemplate template = ProgramTemplate.parse("##PARAMETERS\n%OutputFile%|%OutputFileBase%|%OutputFilePath%|%OutputPath%\n##END-PARAMETERS\n", "t");
-        CodeGenerator generator = new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n"));
+        PgtTemplateEngine generator = new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n"));
 
         Path target = Path.of("some", "dir", "Simple.cs");
         String out = generator.generate(template, calc, target);
@@ -289,9 +289,9 @@ class CodeGeneratorTest {
     @Test
     void lineEndingsAreNormalisedToTheRequestedSeparator() {
         ProgramTemplate template = ProgramTemplate.parse("a\r\nb\nc\r##RULE-TABLE\r\nn=%Count%\r\n##END-RULE-TABLE\r\nd\n", "t");
-        assertEquals("a|b|c|n=10|d|", new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("|")).generate(template, calc));
+        assertEquals("a|b|c|n=10|d|", new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("|")).generate(template, calc));
         assertEquals("a\r\nb\r\nc\r\nn=10\r\nd\r\n",
-                new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\r\n")).generate(template, calc));
+                new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\r\n")).generate(template, calc));
     }
 
     @Test
@@ -310,7 +310,7 @@ class CodeGeneratorTest {
     @Test
     void generatingTwiceGivesTheSameText() {
         ProgramTemplate template = Fixtures.loadTemplate("Generic_-_All_Tables");
-        CodeGenerator generator = new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n"));
+        PgtTemplateEngine generator = new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n"));
         assertEquals(generator.generate(template, calc), generator.generate(template, calc));
     }
 
@@ -325,11 +325,11 @@ class CodeGeneratorTest {
                     "##PARAMETERS\ncaf\u00e9 %OutputFile%\n##END-PARAMETERS\n", "t");
             GeneratorOptions options = GeneratorOptions.defaults().withLineSeparator("\n");
 
-            new CodeGenerator(options).generateToFile(template, calc, target);
+            new PgtTemplateEngine(options).generateToFile(template, calc, target);
             assertEquals("caf\u00e9 Out.txt\n", Files.readString(target, StandardCharsets.UTF_8));
             assertEquals(14, Files.size(target), "UTF-8 needs two bytes for the e-acute");
 
-            new CodeGenerator(options.withCharset(StandardCharsets.ISO_8859_1)).generateToFile(template, calc, target);
+            new PgtTemplateEngine(options.withCharset(StandardCharsets.ISO_8859_1)).generateToFile(template, calc, target);
             assertEquals(13, Files.size(target), "ISO-8859-1 needs one");
             assertEquals((byte) 0xE9, Files.readAllBytes(target)[3]);
         } finally {
@@ -343,13 +343,13 @@ class CodeGeneratorTest {
     void anUnwritableTargetIsReported() {
         ProgramTemplate template = ProgramTemplate.parse("x\n", "t");
         assertThrows(GoldieException.class,
-                () -> new CodeGenerator().generateToFile(template, calc, Path.of("pom.xml", "cannot-be-a-folder.txt")));
+                () -> new PgtTemplateEngine().generateToFile(template, calc, Path.of("pom.xml", "cannot-be-a-folder.txt")));
     }
 
     @Test
     void optionsValidateTheirArguments() {
         assertThrows(NullPointerException.class, () -> new GeneratorOptions(null, StandardCharsets.UTF_8));
-        assertThrows(NullPointerException.class, () -> new CodeGenerator(null));
+        assertThrows(NullPointerException.class, () -> new PgtTemplateEngine(null));
         assertFalse(GeneratorOptions.defaults().lineSeparator().isEmpty());
     }
 }

@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 /**
  * Converts a GOLD program template ({@code .pgt}) into a Pebble template that produces the same output when
- * rendered by {@link PebbleCodeGenerator}.
+ * rendered by {@link PebbleTemplateEngine}.
  *
  * <p>The conversion resolves every {@code %Variable%} the way the {@code .pgt} generator would (the block it
  * is in decides what it means), so it becomes an ordinary Pebble expression over the model of

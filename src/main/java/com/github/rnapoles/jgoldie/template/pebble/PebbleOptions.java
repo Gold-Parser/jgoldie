@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
- * Settings for {@link PebbleCodeGenerator}.
+ * Settings for {@link PebbleTemplateEngine}.
  *
  * @param lineSeparator   every line ending of the generated text (whatever the template used) is replaced by this
  * @param charset         the encoding used when a generated file is written

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.PgtTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +30,7 @@ class AllTemplatesTest {
             + "|chars\\.xml|unicodeindex|acceptindex|edgecount|charsetindex|target|actioncount|action|action\\.name)%",
             Pattern.CASE_INSENSITIVE);
 
-    private static final CodeGenerator GENERATOR = new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n"));
+    private static final PgtTemplateEngine GENERATOR = new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n"));
 
     private static String generate(String template, String grammar) {
         return GENERATOR.generate(Fixtures.loadTemplate(template), Fixtures.cgt(grammar));

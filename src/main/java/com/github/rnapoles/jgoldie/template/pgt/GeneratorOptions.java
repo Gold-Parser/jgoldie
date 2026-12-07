@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
- * Output settings for {@link CodeGenerator}.
+ * Output settings for {@link PgtTemplateEngine}.
  *
  * @param lineSeparator what ends each generated line (templates may mix {@code LF} and {@code CRLF}; the output is uniform)
  * @param charset       the encoding used when a generated file is written

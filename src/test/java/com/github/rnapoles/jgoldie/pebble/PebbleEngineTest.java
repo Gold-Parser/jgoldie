@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.pebble.PebbleCodeGenerator;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleGenerationException;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleOptions;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 /** Renders templates with the real Pebble engine. */
 class PebbleEngineTest {
     private final Language calc = new GrammarCompiler().compileFile(Path.of("lang", "calc.grm")).language();
-    private final PebbleCodeGenerator generator = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n"));
+    private final PebbleTemplateEngine generator = new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n"));
 
     private String render(String template) {
         return generator.generate(PebbleTemplateSource.parse(template, "t.peb"), calc);
@@ -111,7 +111,7 @@ class PebbleEngineTest {
 
     @Test
     void identifierSettingsOfTheOptionsDecideTheIdsInTheModel() {
-        PebbleCodeGenerator upper = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n")
+        PebbleTemplateEngine upper = new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n")
                 .withIdentifiers(new IdentifierSettings(IdCase.UPPER, "_", "SYM", "R")));
         assertEquals("SYM_LPAREN R_ADD_EXP_PLUS",
                 upper.generate(PebbleTemplateSource.parse("{{ symbols[4].id }} {{ rules[0].id }}", "t"), calc));
@@ -123,7 +123,7 @@ class PebbleEngineTest {
         PebbleGenerationException e = assertThrows(PebbleGenerationException.class, () -> generator.generate(template, calc));
         assertTrue(e.getMessage().contains("typo.peb"), e.getMessage());
 
-        PebbleCodeGenerator lenient = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n").withStrictVariables(false));
+        PebbleTemplateEngine lenient = new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n").withStrictVariables(false));
         assertEquals("ab", lenient.generate(template, calc));
     }
 
@@ -136,8 +136,8 @@ class PebbleEngineTest {
     @Test
     void lineEndingsAreReplacedByTheChosenSeparator() {
         PebbleTemplateSource template = PebbleTemplateSource.parse("a\r\nb\nc\rd", "t");
-        assertEquals("a|b|c|d", new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("|")).generate(template, calc));
-        assertEquals("a\r\nb\r\nc\r\nd", new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\r\n")).generate(template, calc));
+        assertEquals("a|b|c|d", new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("|")).generate(template, calc));
+        assertEquals("a\r\nb\r\nc\r\nd", new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\r\n")).generate(template, calc));
     }
 
     @Test
@@ -158,10 +158,10 @@ class PebbleEngineTest {
         try {
             Path target = dir.resolve("deep").resolve("Out.txt");
             PebbleTemplateSource template = PebbleTemplateSource.parse("caf\u00e9 {{ output.file }}!\n", "t");
-            new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n")).generateToFile(template, calc, target);
+            new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n")).generateToFile(template, calc, target);
             assertEquals("caf\u00e9 Out.txt!\n", Files.readString(target, StandardCharsets.UTF_8));
 
-            new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n").withCharset(StandardCharsets.ISO_8859_1))
+            new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n").withCharset(StandardCharsets.ISO_8859_1))
                     .generateToFile(template, calc, target);
             assertEquals((byte) 0xE9, Files.readAllBytes(target)[3]);
         } finally {

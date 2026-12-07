@@ -3,7 +3,7 @@ package com.github.rnapoles.jgoldie.tools;
 import com.github.rnapoles.jgoldie.GoldieInfo;
 import com.github.rnapoles.jgoldie.exception.GoldieException;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.PgtTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import com.github.rnapoles.jgoldie.template.pgt.RenderSettings;
@@ -72,7 +72,7 @@ public final class SkeletonCommand implements Command {
             template.warnings().forEach(err::println);
 
             Path output = Path.of(options.get("out", ToolSupport.defaultOutputName(grammarFile, template.header().fileExtension())));
-            new CodeGenerator(generatorOptions).generateToFile(template, language, output);
+            new PgtTemplateEngine(generatorOptions).generateToFile(template, language, output);
             out.printf("Saving skeleton program to '%s'%n", output);
             return 0;
         } catch (GoldieException | IllegalArgumentException e) {

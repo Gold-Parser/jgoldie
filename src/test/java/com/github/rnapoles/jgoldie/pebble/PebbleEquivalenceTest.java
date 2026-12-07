@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.pebble.PebbleCodeGenerator;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleOptions;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
 import com.github.rnapoles.jgoldie.template.pebble.PgtToPebbleConverter;
-import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.PgtTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import java.nio.file.Path;
@@ -31,8 +31,8 @@ class PebbleEquivalenceTest {
     @Test
     void convertedTemplatesRenderLikeTheOriginals() {
         PgtToPebbleConverter converter = new PgtToPebbleConverter();
-        CodeGenerator original = new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n"));
-        PebbleCodeGenerator pebble = new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n"));
+        PgtTemplateEngine original = new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n"));
+        PebbleTemplateEngine pebble = new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n"));
 
         for (String name : TEMPLATES) {
             ProgramTemplate pgt = ProgramTemplate.load(Path.of("templates", name + ".pgt"));
@@ -51,7 +51,7 @@ class PebbleEquivalenceTest {
         Language calc = new CgtLanguageLoader().load(Path.of("lang", "calc.cgt"));
         Path target = Path.of("some", "dir", "Calc.cs");
 
-        assertEquals(new CodeGenerator(GeneratorOptions.defaults().withLineSeparator("\n")).generate(pgt, calc, target),
-                new PebbleCodeGenerator(PebbleOptions.defaults().withLineSeparator("\n")).generate(converted, calc, target));
+        assertEquals(new PgtTemplateEngine(GeneratorOptions.defaults().withLineSeparator("\n")).generate(pgt, calc, target),
+                new PebbleTemplateEngine(PebbleOptions.defaults().withLineSeparator("\n")).generate(converted, calc, target));
     }
 }

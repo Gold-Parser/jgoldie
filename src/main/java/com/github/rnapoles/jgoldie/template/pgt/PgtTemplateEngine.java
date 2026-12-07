@@ -15,17 +15,17 @@ import java.util.Objects;
  * <pre>{@code
  * Language language = new CgtLanguageLoader().load(Path.of("calc.cgt"));
  * ProgramTemplate template = ProgramTemplate.load(Path.of("templates/C-Sharp_-_Calitha.pgt"));
- * new CodeGenerator().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
+ * new PgtCodeGenerator().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
  * }</pre>
  */
-public final class CodeGenerator {
+public final class PgtTemplateEngine {
     private final GeneratorOptions options;
 
-    public CodeGenerator() {
+    public PgtTemplateEngine() {
         this(GeneratorOptions.defaults());
     }
 
-    public CodeGenerator(GeneratorOptions options) {
+    public PgtTemplateEngine(GeneratorOptions options) {
         this.options = Objects.requireNonNull(options, "options");
     }
 

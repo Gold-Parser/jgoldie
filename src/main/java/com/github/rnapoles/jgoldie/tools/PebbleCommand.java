@@ -3,7 +3,7 @@ package com.github.rnapoles.jgoldie.tools;
 import com.github.rnapoles.jgoldie.GoldieInfo;
 import com.github.rnapoles.jgoldie.exception.GoldieException;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.pebble.PebbleCodeGenerator;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateEngine;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleOptions;
 import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
 import com.github.rnapoles.jgoldie.template.pgt.IdCase;
@@ -82,7 +82,7 @@ public final class PebbleCommand implements Command {
 
             Path output = Path.of(options.get("out",
                     ToolSupport.defaultOutputName(grammarFile, template.info().fileExtension())));
-            new PebbleCodeGenerator(pebbleOptions).generateToFile(template, language, output);
+            new PebbleTemplateEngine(pebbleOptions).generateToFile(template, language, output);
             out.printf("Saving generated code to '%s'%n", output);
             return 0;
         } catch (GoldieException | IllegalArgumentException e) {

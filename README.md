@@ -62,8 +62,8 @@ Tests run from the project root because they read `lang/`.
 | `goldie.grmc.ast` | What a `.grm` file defines: `GrammarModel`, immutable regex AST, `GrammarAstBuilder`, built-in character sets, `NameTable` |
 | `goldie.grmc.nfa` / `.dfa` | Regex to NFA (Thompson), case / ANSI `CharacterMapping`s, epsilon closures; subset construction to the lexer DFA |
 | `goldie.grmc.lalr` | LR(0) automaton, FIRST/nullable analysis, lookahead derivation, conflict reporting, action table |
-| `goldie.template` | `.pgt` program templates (and the case styles behind the Pebble filters): `ProgramTemplate` (parse), `CodeGenerator` (expand), block bindings, identifier generation |
-| `goldie.pebble` | Pebble templates: `PebbleCodeGenerator`, `PebbleModel` (the variables), `GoldieExtension` (filters and functions), `PgtToPebbleConverter`, `PebbleTemplateSource` |
+| `goldie.template` | `.pgt` program templates (and the case styles behind the Pebble filters): `ProgramTemplate` (parse), `PgtTemplateEngine` (expand), block bindings, identifier generation |
+| `goldie.pebble` | Pebble templates: `PebbleTemplateEngine`, `PebbleModel` (the variables), `GoldieExtension` (filters and functions), `PgtToPebbleConverter`, `PebbleTemplateSource` |
 | `goldie.tools` | CLI: `GoldieCli`, `ParseCommand`, `DumpCgtCommand`, `GrmcCommand`, `GrmcAllCommand`, `SkeletonCommand`, `PebbleCommand`, `PgtToPebbleCommand`, `CgtDumper`, tree formatters |
 | `goldie.samples` | Calculator and generic-parse samples |
 
@@ -171,12 +171,12 @@ definition; `tmpl` therefore matches GOLD's table *sizes* (12 symbols, 8 rules, 
 ## Program templates (`.pgt`)
 
 GOLD Parser Builder can write a "skeleton program" for a grammar by filling in a program template. `ProgramTemplate` parses
-those `.pgt` files and `CodeGenerator` expands them with the tables of any `Language` (loaded from a `.cgt` or compiled from a `.grm`):
+those `.pgt` files and `PgtTemplateEngine` expands them with the tables of any `Language` (loaded from a `.cgt` or compiled from a `.grm`):
 
 ```java
 ProgramTemplate template = ProgramTemplate.load(Path.of("templates/C-Sharp_-_Calitha.pgt"));
 Language language = new GrammarCompiler().compileFile(Path.of("lang/calc.grm")).language();
-new CodeGenerator().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
+new PgtTemplateEngine().generateToFile(template, language, Path.of("Calc." + template.header().fileExtension()));
 ```
 
 ```
@@ -233,7 +233,7 @@ of any `Language`:
 
 ```java
 PebbleTemplateSource template = PebbleTemplateSource.load(Path.of("constants.peb"));
-String code = new PebbleCodeGenerator().generate(template, language);
+String code = new PebbleTemplateEngine().generate(template, language);
 ```
 
 ```
@@ -303,7 +303,7 @@ so `java -jar target/goldie-1.0.jar` keeps working from that folder. SLF4J may p
 `pgt2pebble` command are covered by tests that run without Pebble. The converter was also checked by evaluating its output with a small interpreter for the
 Pebble subset it emits (not part of this project): for all eleven shipped templates with four grammars, with newline trimming on and off, and for 18 adversarial
 templates (braces next to variables, delimiters, blank lines after tags...), the result equals the `.pgt` generator's output exactly. **The code that calls the real Pebble engine
-(`PebbleCodeGenerator`, `GoldieExtension`, `CaseFilter`) has now been run against Pebble 4.1.3** (built from its source tag, with unbescape 1.1.7 and slf4j-api 2.0.20; Caffeine
+(`PebbleTemplateEngine`, `GoldieExtension`, `CaseFilter`) has now been run against Pebble 4.1.3** (built from its source tag, with unbescape 1.1.7 and slf4j-api 2.0.20; Caffeine
 and the servlet loaders were left out). Running it found one converter bug, now fixed: Pebble drops a line break after a closing `}}` as well as after `%}`, so the converter
 writes each line break that would follow one as the expression `{{ "<LF>" }}` (a real line feed between the quotes; Pebble does not process `\n` in strings). The
 tests that exercise it (`PebbleEngineTest`, `PebbleEquivalenceTest`, `PebbleCommandTest`); the most important is `PebbleEquivalenceTest`, which renders every converted template with
