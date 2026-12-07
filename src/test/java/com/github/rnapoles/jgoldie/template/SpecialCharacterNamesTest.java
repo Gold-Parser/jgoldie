@@ -3,6 +3,8 @@ package com.github.rnapoles.jgoldie.template;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
+
+import com.github.rnapoles.jgoldie.template.pgt.SpecialCharacterNames;
 import org.junit.jupiter.api.Test;
 
 /**

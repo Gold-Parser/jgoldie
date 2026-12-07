@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Arrays;
 import java.util.List;
+
+import com.github.rnapoles.jgoldie.template.pgt.CaseStyle;
 import org.junit.jupiter.api.Test;
 
 class CaseStyleTest {

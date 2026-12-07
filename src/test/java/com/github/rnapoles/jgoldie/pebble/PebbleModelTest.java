@@ -5,8 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.IdCase;
-import com.github.rnapoles.jgoldie.template.IdentifierSettings;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleModel;
+import com.github.rnapoles.jgoldie.template.pgt.IdCase;
+import com.github.rnapoles.jgoldie.template.pgt.IdentifierSettings;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;

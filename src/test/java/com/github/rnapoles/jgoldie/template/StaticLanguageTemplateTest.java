@@ -9,6 +9,10 @@ import com.github.rnapoles.jgoldie.model.Language;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
+
+import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
+import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import org.junit.jupiter.api.Test;
 
 /**

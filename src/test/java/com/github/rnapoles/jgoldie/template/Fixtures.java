@@ -3,6 +3,10 @@ package com.github.rnapoles.jgoldie.template;
 import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
+import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
+import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
+
 import java.nio.file.Path;
 
 /** Shared test inputs. Tests run from the project root. */

@@ -2,6 +2,7 @@ package com.github.rnapoles.jgoldie.template;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.github.rnapoles.jgoldie.template.pgt.IdCase;
 import org.junit.jupiter.api.Test;
 
 /**

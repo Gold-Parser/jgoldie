@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.rnapoles.jgoldie.exception.GoldieException;
-import com.github.rnapoles.jgoldie.template.TemplateHeader;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
+import com.github.rnapoles.jgoldie.template.pgt.TemplateHeader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

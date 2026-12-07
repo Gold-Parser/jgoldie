@@ -8,6 +8,9 @@ import com.github.rnapoles.jgoldie.model.Language;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
 import org.junit.jupiter.api.Test;
 
 /** Runs every template that came with the Builder against several real grammars. */

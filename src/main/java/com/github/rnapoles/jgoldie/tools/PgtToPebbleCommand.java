@@ -2,9 +2,9 @@ package com.github.rnapoles.jgoldie.tools;
 
 import com.github.rnapoles.jgoldie.GoldieInfo;
 import com.github.rnapoles.jgoldie.exception.GoldieException;
-import com.github.rnapoles.jgoldie.pebble.PebbleConversion;
-import com.github.rnapoles.jgoldie.pebble.PgtToPebbleConverter;
-import com.github.rnapoles.jgoldie.template.ProgramTemplate;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleConversion;
+import com.github.rnapoles.jgoldie.template.pebble.PgtToPebbleConverter;
+import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;

@@ -5,8 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.github.rnapoles.jgoldie.template.ProgramTemplate;
-import com.github.rnapoles.jgoldie.template.TemplateHeader;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleConversion;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
+import com.github.rnapoles.jgoldie.template.pebble.PgtToPebbleConverter;
+import com.github.rnapoles.jgoldie.template.pebble.TemplateConversionException;
+import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
+import com.github.rnapoles.jgoldie.template.pgt.TemplateHeader;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;

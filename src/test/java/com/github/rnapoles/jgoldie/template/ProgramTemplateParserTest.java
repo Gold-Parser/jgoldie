@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.github.rnapoles.jgoldie.exception.GoldieException;
+import com.github.rnapoles.jgoldie.template.pgt.*;
 import org.junit.jupiter.api.Test;
 
 class ProgramTemplateParserTest {

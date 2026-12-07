@@ -10,6 +10,8 @@ import com.github.rnapoles.jgoldie.model.SymbolType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.github.rnapoles.jgoldie.template.pgt.IdentifierGenerator;
 import org.junit.jupiter.api.Test;
 
 class IdentifierGeneratorTest {

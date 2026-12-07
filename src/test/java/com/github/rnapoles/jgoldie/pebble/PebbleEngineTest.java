@@ -6,10 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.rnapoles.jgoldie.grmc.GrammarCompiler;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.IdCase;
-import com.github.rnapoles.jgoldie.template.IdentifierGenerator;
-import com.github.rnapoles.jgoldie.template.IdentifierSettings;
-import com.github.rnapoles.jgoldie.template.Identifiers;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleCodeGenerator;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleGenerationException;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleOptions;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
+import com.github.rnapoles.jgoldie.template.pgt.IdCase;
+import com.github.rnapoles.jgoldie.template.pgt.IdentifierGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.IdentifierSettings;
+import com.github.rnapoles.jgoldie.template.pgt.Identifiers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

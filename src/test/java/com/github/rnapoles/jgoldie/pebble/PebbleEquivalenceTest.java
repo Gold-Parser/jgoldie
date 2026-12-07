@@ -4,9 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.github.rnapoles.jgoldie.cgt.CgtLanguageLoader;
 import com.github.rnapoles.jgoldie.model.Language;
-import com.github.rnapoles.jgoldie.template.CodeGenerator;
-import com.github.rnapoles.jgoldie.template.GeneratorOptions;
-import com.github.rnapoles.jgoldie.template.ProgramTemplate;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleCodeGenerator;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleOptions;
+import com.github.rnapoles.jgoldie.template.pebble.PebbleTemplateSource;
+import com.github.rnapoles.jgoldie.template.pebble.PgtToPebbleConverter;
+import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
+import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;

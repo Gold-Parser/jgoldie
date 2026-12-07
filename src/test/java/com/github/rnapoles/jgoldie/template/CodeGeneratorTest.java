@@ -12,6 +12,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.stream.Stream;
+
+import com.github.rnapoles.jgoldie.template.pgt.CodeGenerator;
+import com.github.rnapoles.jgoldie.template.pgt.GeneratorOptions;
+import com.github.rnapoles.jgoldie.template.pgt.ProgramTemplate;
 import org.junit.jupiter.api.Test;
 
 class CodeGeneratorTest {

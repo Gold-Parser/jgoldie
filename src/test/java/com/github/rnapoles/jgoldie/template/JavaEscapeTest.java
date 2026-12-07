@@ -6,6 +6,8 @@ import com.github.rnapoles.jgoldie.TestJavac;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+
+import com.github.rnapoles.jgoldie.template.pgt.JavaEscape;
 import org.junit.jupiter.api.Test;
 
 class JavaEscapeTest {
