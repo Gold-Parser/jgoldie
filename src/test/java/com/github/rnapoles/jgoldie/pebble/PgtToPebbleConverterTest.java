@@ -22,8 +22,15 @@ class PgtToPebbleConverterTest {
             "C_-_Hounsell_-_All_In_One", "C-Sharp_-_Calitha_Event_Based", "C-Sharp_-_Calitha", "Delphi_-_Constants_Only",
             "Delphi_-_Rai_Engine", "Generic_-_All_Tables", "Generic_-_Constants_Only");
 
+    /** The whole converted text, with the directives that every conversion carries. */
+    private static String convertWithSettings(String pgt) {
+        return new PgtToPebbleConverter().convert(ProgramTemplate.parse(pgt, "dir/t.pgt")).text();
+    }
+
+    /** The converted text without the identifier-setting and origin directives, which are tested on their own. */
     private static String convert(String pgt) {
-        return new PgtToPebbleConverter().convert(ProgramTemplate.parse(pgt, "t.pgt")).text();
+        return convertWithSettings(pgt).replaceAll(
+                "(?m)^\\{# @(id-case|id-separator|symbol-prefix|rule-prefix|converted-from): .*#\\}\\n", "");
     }
 
     // ---- structure ---------------------------------------------------------------------------------
@@ -216,8 +223,19 @@ class PgtToPebbleConverterTest {
     }
 
     @Test
-    void aTemplateWithoutDescriptionHasNoDirectives() {
+    void aTemplateWithoutDescriptionHasOnlyTheSettingAndOriginDirectives() {
+        assertEquals("{# @id-case: PROPER #}\n{# @id-separator: _ #}\n{# @symbol-prefix: Symbol #}\n"
+                + "{# @rule-prefix: Rule #}\n{# @converted-from: t.pgt #}\nx\n", convertWithSettings("x\n"));
         assertEquals("x\n", convert("x\n"));
+    }
+
+    @Test
+    void identifierSettingsAndOriginBecomeDirectives() {
+        String text = convertWithSettings("##ID-CASE UPPERCASE\n##ID-SEPARATOR '-'\n##ID-SYMBOL-PREFIX 'SYM'\n"
+                + "##ID-RULE-PREFIX 'PROD'\nx\n");
+        assertTrue(text.startsWith("{# @id-case: UPPER #}\n{# @id-separator: - #}\n{# @symbol-prefix: SYM #}\n"
+                + "{# @rule-prefix: PROD #}\n{# @converted-from: t.pgt #}\n"), text);
+        assertEquals("x\n", PebbleTemplateSource.parse(text, "t.peb").text());
     }
 
     @Test
