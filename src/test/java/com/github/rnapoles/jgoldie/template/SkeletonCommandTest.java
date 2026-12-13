@@ -189,8 +189,11 @@ class SkeletonCommandTest {
             assertEquals(0, o.code(), o.err());
             assertTrue(o.out().contains("C_-_Defines.pgt"), o.out());
             assertFalse(o.out().contains("XML.pgt"), o.out());
+            assertTrue(o.out().startsWith("┌"), o.out());
+            assertTrue(o.out().contains("│ Language"), o.out());
+            assertTrue(o.out().contains(" templates in templates"), o.out());
             String md = Files.readString(markdown);
-            assertTrue(md.startsWith("| Language | Template | Engine | System version | File |\n"), md);
+            assertTrue(md.startsWith("| Language | Template | Engine | Version | Ext | File |\n"), md);
             assertTrue(md.contains("C_-_Defines.peb"), md);
         });
         assertEquals(0, run("skeleton", "--list", "--file", "xml").code());

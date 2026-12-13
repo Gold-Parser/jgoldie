@@ -30,11 +30,13 @@ final class TemplateCatalog {
         }
     }
 
-    private static final List<String> COLUMNS = List.of("Language", "Template", "Engine", "System version", "File");
+    private static final List<String> COLUMNS = List.of("Language", "Template", "Engine", "Version", "Ext", "File");
 
+    private final Path directory;
     private final List<Entry> entries;
 
-    private TemplateCatalog(List<Entry> entries) {
+    private TemplateCatalog(Path directory, List<Entry> entries) {
+        this.directory = directory;
         this.entries = entries;
     }
 
@@ -59,7 +61,7 @@ final class TemplateCatalog {
                         .thenComparing(e -> lower(e.header().templateName()))
                         .thenComparing(e -> lower(e.file().getFileName().toString())))
                 .toList();
-        return new TemplateCatalog(entries);
+        return new TemplateCatalog(directory, entries);
     }
 
     private static Entry read(Path file, TemplateEngineRegistry registry, PrintStream err) {
@@ -75,7 +77,7 @@ final class TemplateCatalog {
         return entries.isEmpty();
     }
 
-    /** A plain-text table with padded columns. */
+    /** A table drawn with box characters, followed by a line that counts the templates. */
     String table() {
         List<List<String>> rows = rows();
         int[] widths = COLUMNS.stream().mapToInt(String::length).toArray();
@@ -84,10 +86,15 @@ final class TemplateCatalog {
                 widths[i] = Math.max(widths[i], row.get(i).length());
             }
         }
+        String eol = System.lineSeparator();
         StringBuilder sb = new StringBuilder();
+        appendBorder(sb, '┌', '┬', '┐', widths);
         appendRow(sb, COLUMNS, widths);
-        appendRow(sb, COLUMNS.stream().map(c -> "-".repeat(c.length())).toList(), widths);
+        appendBorder(sb, '├', '┼', '┤', widths);
         rows.forEach(row -> appendRow(sb, row, widths));
+        appendBorder(sb, '└', '┴', '┘', widths);
+        sb.append(entries.size()).append(entries.size() == 1 ? " template in " : " templates in ")
+                .append(directory).append(eol);
         return sb.toString();
     }
 
@@ -104,14 +111,24 @@ final class TemplateCatalog {
 
     private List<List<String>> rows() {
         return entries.stream().map(e -> List.of(e.header().language(), e.header().templateName(),
-                e.header().engineName(), e.header().systemVersion(), e.file().getFileName().toString())).toList();
+                e.header().engineName(), e.header().systemVersion(), e.header().fileExtension(),
+                e.file().getFileName().toString())).toList();
+    }
+
+    private static void appendBorder(StringBuilder sb, char left, char middle, char right, int[] widths) {
+        sb.append(left);
+        for (int i = 0; i < widths.length; i++) {
+            sb.append(i == 0 ? "" : String.valueOf(middle)).append("─".repeat(widths[i] + 2));
+        }
+        sb.append(right).append(System.lineSeparator());
     }
 
     private static void appendRow(StringBuilder sb, List<String> cells, int[] widths) {
+        sb.append('│');
         for (int i = 0; i < cells.size(); i++) {
-            sb.append(i == 0 ? "" : "  ").append(String.format("%-" + widths[i] + "s", cells.get(i)));
+            sb.append(i == 0 ? "" : "│").append(' ').append(String.format("%-" + widths[i] + "s", cells.get(i))).append(' ');
         }
-        sb.append(System.lineSeparator());
+        sb.append('│').append(System.lineSeparator());
     }
 
     private static String lower(String text) {
