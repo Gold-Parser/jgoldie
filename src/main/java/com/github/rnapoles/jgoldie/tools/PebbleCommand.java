@@ -19,12 +19,12 @@ public final class PebbleCommand implements Command {
     private static final String HELP = """
             Generates code by rendering a Pebble template with the tables of a grammar.
 
-            Usage:   goldie pebble [options] <template.peb> <grammar.cgt | grammar.grm>
-            Example: goldie pebble constants.peb lang/calc.cgt -o Calc.java
-                     goldie pebble --info constants.peb
+            Usage:   jgoldie pebble [options] <template.peb> <grammar.cgt | grammar.grm>
+            Example: jgoldie pebble constants.peb lang/calc.cgt -o Calc.java
+                     jgoldie pebble --info constants.peb
 
             A grammar given as .grm is compiled first; anything else is read as a compiled .cgt file.
-            Use 'goldie pgt2pebble' to turn a GOLD program template (.pgt) into a Pebble template.
+            Use 'jgoldie pgt2pebble' to turn a GOLD program template (.pgt) into a Pebble template.
 
             Options:
               --help, /?              Displays this help screen

@@ -1,0 +1,49 @@
+name: Release
+
+# Publishes the self-contained (all dependencies included) jar when a version tag is pushed, e.g. v1.2.0.
+# It can also be started by hand for an existing tag.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (e.g. v1.2.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Set the version from the tag
+        run: mvn -B -ntp versions:set -DnewVersion="${TAG#v}" -DgenerateBackupPoms=false
+      - name: Build and test
+        run: mvn -B -ntp verify
+      - name: Name the fat jar
+        # The shade plugin replaces the main jar with the one that contains all dependencies.
+        run: |
+          mkdir -p dist
+          cp "target/jgoldie-${TAG#v}.jar" "dist/jgoldie-${TAG#v}-all.jar"
+          (cd dist && sha256sum *.jar > SHA256SUMS.txt)
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "$TAG" --generate-notes
+          fi

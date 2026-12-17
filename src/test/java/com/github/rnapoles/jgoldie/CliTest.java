@@ -41,7 +41,7 @@ class CliTest {
     void noArgumentsPrintsUsageAndFails() {
         Outcome o = run();
         assertEquals(1, o.code());
-        assertTrue(o.out().contains("Usage: goldie <command>"));
+        assertTrue(o.out().contains("Usage: jgoldie <command>"));
         assertTrue(o.out().contains("dumpcgt"));
     }
 

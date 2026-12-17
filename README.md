@@ -16,19 +16,19 @@ System.out.println(root);                   // (1+2)*3
 ## Build, test, run
 
 ```
-mvn verify                                   # compiles, runs the tests, builds target/goldie-<version>.jar and the language server target/goldie-<version>-lsp.jar
-java -jar target/goldie-1.0.jar --help
-java -jar target/goldie-1.0.jar parse lang/valid_sample2.calc -p
-java -jar target/goldie-1.0.jar dumpcgt lang/calc.cgt
-java -jar target/goldie-1.0.jar inspect-cgt lang/calc.cgt          # every record as a tree
-java -jar target/goldie-1.0.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
-java -jar target/goldie-1.0.jar lex lang/calc.grm --text "1 + 2"      # list tokens with positions, no parsing
-java -jar target/goldie-1.0.jar parse tests/ --lang lang/calc.grm   # a folder: PASS/FAIL per file
-java -jar target/goldie-1.0.jar parse x.calc --lang lang/calc.grm --watch   # re-run on every save (Ctrl+C stops)
-java -jar target/goldie-1.0.jar lex lang/calc.grm --text "1 + 2" --watch    # re-lex when the grammar is saved
-java -jar target/goldie-1.0.jar lint lang/calc.grm                 # likely mistakes in a grammar
-echo "(1+2)*3" | java -jar target/goldie-1.0.jar calc
-java -jar target/goldie-1.0.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
+mvn verify                                   # compiles, runs the tests, builds target/jgoldie-<version>.jar and the language server target/jgoldie-<version>-lsp.jar
+java -jar target/jgoldie-1.0.jar --help
+java -jar target/jgoldie-1.0.jar parse lang/valid_sample2.calc -p
+java -jar target/jgoldie-1.0.jar dumpcgt lang/calc.cgt
+java -jar target/jgoldie-1.0.jar inspect-cgt lang/calc.cgt          # every record as a tree
+java -jar target/jgoldie-1.0.jar cgt2grm lang/calc.cgt -o -         # rebuild the .grm from a .cgt
+java -jar target/jgoldie-1.0.jar lex lang/calc.grm --text "1 + 2"      # list tokens with positions, no parsing
+java -jar target/jgoldie-1.0.jar parse tests/ --lang lang/calc.grm   # a folder: PASS/FAIL per file
+java -jar target/jgoldie-1.0.jar parse x.calc --lang lang/calc.grm --watch   # re-run on every save (Ctrl+C stops)
+java -jar target/jgoldie-1.0.jar lex lang/calc.grm --text "1 + 2" --watch    # re-lex when the grammar is saved
+java -jar target/jgoldie-1.0.jar lint lang/calc.grm                 # likely mistakes in a grammar
+echo "(1+2)*3" | java -jar target/jgoldie-1.0.jar calc
+java -jar target/jgoldie-1.0.jar generic-parse lang/valid_sample2.calc lang/calc.cgt
 ```
 
 Compile a grammar yourself and use it immediately:
@@ -40,7 +40,7 @@ CgtWriter.save(language, Path.of("calc.cgt"));      // optional: write a .cgt fo
 ```
 
 ```
-java -jar target/goldie-1.0.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot, --dot-tree also available
+java -jar target/jgoldie-1.0.jar grmc lang/calc.grm -o calc.cgt -v      # --gold, --minimize, --report, --dot, --dot-tree also available
 ```
 
 Tools look for languages in `./lang` (override with `--lang-dir` or `-Dgoldie.lang.dir=...`).
@@ -180,8 +180,8 @@ new PgtTemplateEngine().generateToFile(template, language, Path.of("Calc." + tem
 ```
 
 ```
-java -jar target/goldie-1.0.jar skeleton lang/calc.grm templates/C_-_Defines.pgt -o calc.h
-java -jar target/goldie-1.0.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
+java -jar target/jgoldie-1.0.jar skeleton lang/calc.grm templates/C_-_Defines.pgt -o calc.h
+java -jar target/jgoldie-1.0.jar skeleton --info templates/C-Sharp_-_Calitha.pgt      # what a template is and does
 ```
 
 The eleven templates that ship with the Builder, plus a twelfth of our own (`Java_-_Static_Language.pgt`, described below),
@@ -237,8 +237,8 @@ String code = new PebbleTemplateEngine().generate(template, language);
 ```
 
 ```
-java -jar target/goldie-1.0.jar skeleton lang/calc.grm constants.peb -o Calc.java      # --info, --list, --eol, --charset, --id-case ...
-java -jar target/goldie-1.0.jar pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
+java -jar target/jgoldie-1.0.jar skeleton lang/calc.grm constants.peb -o Calc.java      # --info, --list, --eol, --charset, --id-case ...
+java -jar target/jgoldie-1.0.jar pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
 ```
 
 A template is ordinary Pebble. HTML auto-escaping is off (the output is code), and unknown variables are an error unless you pass `--lenient`
@@ -297,7 +297,7 @@ Like the other descriptive tags it is informative for now (it may later be used 
 both tags exist side by side here.)
 
 **Packaging.** Pebble 4.1.3 (`io.pebbletemplates:pebble`) is a dependency; `mvn package` copies it and its dependencies to `target/lib`, which the jar's manifest names,
-so `java -jar target/goldie-1.0.jar` keeps working from that folder. SLF4J may print a "no providers" notice; add a binding such as `slf4j-simple` to silence it.
+so `java -jar target/jgoldie-1.0.jar` keeps working from that folder. SLF4J may print a "no providers" notice; add a binding such as `slf4j-simple` to silence it.
 
 **What has and has not been checked.** The case styles, the data model, directive parsing, `##SYSTEM-VERSION`, the converter's output text and the
 `pgt2pebble` command are covered by tests that run without Pebble. The converter was also checked by evaluating its output with a small interpreter for the
@@ -352,7 +352,7 @@ a secondary mark; a token to delete is shown as `= help: remove `x``. Tabs show 
 are separated by `...`. Whether a missing terminal is suggested *with its text* is a convention: punctuation and all-lower-case words are
 taken to be fixed text (`;`, `end`), names such as `Number` are not (the error is still repaired, but with no suggestion).
 
-On the command line, `goldie parse` reports every error (one line each on stderr, then `N Error(s)`), and has `--rich-diagnostics`,
+On the command line, `jgoldie parse` reports every error (one line each on stderr, then `N Error(s)`), and has `--rich-diagnostics`,
 `--json-diagnostics` (the JSON goes to stdout and nothing else does), `--max-expected <n>` and `--max-errors <n>`.
 
 ### grmc
@@ -485,7 +485,7 @@ with spaces up to column `n` of the current line. `pgt2pebble` handles `%%` the 
 
 ## inspect-cgt
 
-`goldie inspect-cgt file.cgt` shows every record of a GOLD CGT v1.0 file as a tree (names resolved, `--no-resolve`
+`jgoldie inspect-cgt file.cgt` shows every record of a GOLD CGT v1.0 file as a tree (names resolved, `--no-resolve`
 for bare indices, `--raw` for the raw field values, `--group` to group by record type, `--ascii` for plain characters).
 Section options (`-p -s -t -n -r -d -l -f -c -a`, `--summary`) choose what is shown, `--state N` narrows `--dfa`/`--lalr`
 to one state, `--check` runs an integrity check (counts, indices, dangling references, EOF/Error symbols).
@@ -497,7 +497,7 @@ Without `-o` the tree is printed; with `-o file` it is written as UTF-8.
 
 ## cgt2grm
 
-`goldie cgt2grm file.cgt` rebuilds a grammar from a compiled table (`-o file.grm`, `-o -` for the screen,
+`jgoldie cgt2grm file.cgt` rebuilds a grammar from a compiled table (`-o file.grm`, `-o -` for the screen,
 `--no-comments`). A CGT keeps the rules and the lexer's automaton, not the grammar's text, so the terminals' patterns are
 derived from the automaton (the DFA is minimised, then converted to a regular expression by state elimination;
 keywords that the DFA hands to their own terminals are folded back out of patterns such as an identifier), character
@@ -530,7 +530,7 @@ state accepts, and `cgt2grm` rebuilds the `"Virtual Terminals"` parameter from e
 
 ## lint
 
-`goldie lint grammar.grm` (or a compiled `.cgt`) warns about likely mistakes: terminals no rule uses (`unused-terminal`),
+`jgoldie lint grammar.grm` (or a compiled `.cgt`) warns about likely mistakes: terminals no rule uses (`unused-terminal`),
 non-terminals that cannot be reached from the start symbol (`unreachable`) or that derive no sentence (`non-productive`;
 an error when it is the start symbol), left recursion, direct, indirect or hidden behind something that can be empty
 (`left-recursion`; direct left recursion is normal for LALR, so `--skip left-recursion` silences it), and rules the parser
@@ -541,7 +541,7 @@ Exit code 0 = nothing found, 1 = findings, 2 = error. The analysis is `GrammarLi
 
 ## Graphviz output (`grmc --dot`, `--dot-tree`)
 
-`goldie grmc g.grm --dot` writes `g.cgt.nfa.dot` and `g.cgt.dfa.dot` (the lexer; the DFA's start state has an arrow from nowhere and accepting
+`jgoldie grmc g.grm --dot` writes `g.cgt.nfa.dot` and `g.cgt.dfa.dot` (the lexer; the DFA's start state has an arrow from nowhere and accepting
 states are named after their terminal) and `g.cgt.lalr.dot`, the LALR state graph: circles for states, solid edges for shifts, dashed edges for gotos,
 and red boxes for the rules that get reduced, reached by edges labelled with the lookahead terminals (long lists are cut after 8). `--dot-tree sample`
 parses a sample with the compiled grammar and writes `g.cgt.tree.dot`, its parse tree (ellipses for rules, grey boxes for tokens with their text); the
@@ -549,7 +549,7 @@ grammar is saved even if the sample fails to parse (exit code 1). Render with `d
 
 ## lex
 
-`goldie lex lang/calc.grm [source-file]` lists the tokens the lexer finds, without parsing, to debug terminal patterns: one line per token
+`jgoldie lex lang/calc.grm [source-file]` lists the tokens the lexer finds, without parsing, to debug terminal patterns: one line per token
 with its position (`line:col-line:col`, end exclusive), its offsets (`[start,end)`), the accepting terminal and the text. Whitespace,
 comments and unrecognised text show their kind (`Whitespace (Whitespace)`, `Error (Error)`). The language can be a `.grm` (compiled on the fly)
 or a `.cgt`; the source comes from a file, `--text "1 + 2"` (`\n`, `\t` are unescaped) or standard input. `-s` hides whitespace and comments,
@@ -563,12 +563,12 @@ a grammar with a conflict and one with errors) and a walk-through of `parse`, `g
 
 ## fmt
 
-`goldie fmt lang/calc.grm` prints a formatted grammar (`--write` rewrites files, `--check` is for CI). It only changes white space: it lines up
+`jgoldie fmt lang/calc.grm` prints a formatted grammar (`--write` rewrites files, `--check` is for CI). It only changes white space: it lines up
 `=` and `::=`, puts continuation bars under them and keeps comments. See [docs/formatter.md](docs/formatter.md).
 
 ## Language server
 
-`java -jar target/goldie-1.0-lsp.jar` (or `goldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors and lint warnings (a conflict is one warning on its rule, with the shortest input in the message), quick fixes, go to definition,
+`java -jar target/jgoldie-1.0-lsp.jar` (or `jgoldie lsp`; `--host`, `--port` for TCP, `--verbose` for a banner and message trace) starts a language server for `.grm` files (squiggles for compile errors and lint warnings (a conflict is one warning on its rule, with the shortest input in the message), quick fixes, go to definition,
 references, rename, hover with FIRST/FOLLOW sets, outline and workspace symbols, completion and syntax highlighting with configurable colours for `<nonterminals>`, `{sets}` and terminals). `mvn package` builds it as a second, self-contained jar.
 Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md). A VS Code extension that applies your colours file is in `editors/vscode`.
 
@@ -592,7 +592,7 @@ Editor setup and design decisions: [docs/lsp-server.md](docs/lsp-server.md). A V
 The input is searched for (cheapest in tokens) so that each reduction can really be followed by the lookahead. When LALR has
 merged states reached in different contexts, no single input fits every reduction and each one is shown with its own.
 
-`goldie lint` and the language server show the short form of the same explanation, as one finding per conflict on the
+`jgoldie lint` and the language server show the short form of the same explanation, as one finding per conflict on the
 rule involved (`--skip conflict` turns it off; the server then keeps the compiler's own conflict warning):
 
     warning: shift/reduce conflict in state 4 on +:
@@ -610,8 +610,8 @@ grammar (`OK`, `FAILED` or `CRASHED`, with error and warning counts and the time
 grammar that did not compile. A failing grammar does not stop the others; the exit code is 1 if any failed.
 
 ```
-java -jar target/goldie-1.0.jar grmc-all                                  # test-grammars -> grmc-report.txt
-java -jar target/goldie-1.0.jar grmc-all -d my-grammars -o results.txt --gold
+java -jar target/jgoldie-1.0.jar grmc-all                                  # test-grammars -> grmc-report.txt
+java -jar target/jgoldie-1.0.jar grmc-all -d my-grammars -o results.txt --gold
 ```
 
 Options: `-d, --dir <folder>` (default `test-grammars`), `-o, --out <filename>` (default `grmc-report.txt`), `-c, --cgt-dir <folder>`, `-v, --verbose`, `--gold`, `--minimize`.

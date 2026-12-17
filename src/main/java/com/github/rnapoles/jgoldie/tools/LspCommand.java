@@ -19,13 +19,13 @@ public final class LspCommand implements Command {
             go to definition, references, rename, completion and syntax highlighting (semantic tokens).
             See docs/lsp-server.md.
 
-            Usage: goldie lsp [options]
+            Usage: jgoldie lsp [options]
 
             Examples:
-              goldie lsp                           Talk LSP on standard input / output (what editors start)
-              goldie lsp --port 2087               Listen on 127.0.0.1:2087 for an editor to connect to
-              goldie lsp --host 0.0.0.0 --port 2087 --verbose
-              goldie lsp --colors docs/goldie-lsp-colors.properties --print-theme vscode
+              jgoldie lsp                           Talk LSP on standard input / output (what editors start)
+              jgoldie lsp --port 2087               Listen on 127.0.0.1:2087 for an editor to connect to
+              jgoldie lsp --host 0.0.0.0 --port 2087 --verbose
+              jgoldie lsp --colors docs/goldie-lsp-colors.properties --print-theme vscode
 
             Options:
               --help, /?       Displays this help screen

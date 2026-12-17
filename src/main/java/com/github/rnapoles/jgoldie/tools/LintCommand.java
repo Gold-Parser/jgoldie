@@ -32,7 +32,7 @@ public final class LintCommand implements Command {
     private static final String HELP = """
             Look for likely mistakes in a grammar (a .grm file, or a compiled .cgt file).
 
-            Usage: goldie lint [options] <grammar.grm | language.cgt>
+            Usage: jgoldie lint [options] <grammar.grm | language.cgt>
 
             Checks:
               unused-terminal   a terminal that no rule uses

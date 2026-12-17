@@ -18,11 +18,11 @@ public final class DumpCgtCommand implements Command {
     private static final String HELP = """
             Dumps a CGT file to a human-readable text file.
 
-            Usage: goldie dumpcgt [options] <inputfile> [options]
+            Usage: jgoldie dumpcgt [options] <inputfile> [options]
 
             Examples:
-              goldie dumpcgt language.cgt
-              goldie dumpcgt language.cgt --out=language.cgt.txt
+              jgoldie dumpcgt language.cgt
+              jgoldie dumpcgt language.cgt --out=language.cgt.txt
 
             Options:
               --help, /?            Displays this help screen

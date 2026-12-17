@@ -1,14 +1,6 @@
 This project is a Java port of "Goldie: GOLD Engine for D" by Nick Sabalausky
 (http://www.semitwist.com/goldie).
 
-The original project's own LICENSE.txt was not part of the material this port
-was made from, so no license has been chosen here. Before publishing or
-redistributing, take the license terms from the original Goldie distribution
-and apply them (and keep the original author's attribution).
-
-The files under lang/ (grammars, compiled .cgt tables, samples, and the
-calc.cgt.txt reference dump) come unchanged from the original distribution.
-
 The files under templates/ are the GOLD Parser Builder program templates supplied with this project. They were written by the
 authors named in each file's ##AUTHOR tag (Devin Cook, Robert van Loenhout, J.C. Kessels, Joern Bungartz, Mathew Hounsell and others)
 and are included as test inputs and samples; check their licence terms before redistributing them.

@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-/** {@code goldie parse <folder>}: every file is a test case. */
+/** {@code jgoldie parse <folder>}: every file is a test case. */
 class ParseFolderTest {
     private static Outcome parse(String... args) {
         return ToolTestSupport.run(new ParseCommand(), args);

@@ -18,9 +18,9 @@ public final class PgtToPebbleCommand implements Command {
     private static final String HELP = """
             Converts a GOLD program template (.pgt) to a Pebble template (.peb).
 
-            Usage:   goldie pgt2pebble [options] <template.pgt>
-            Example: goldie pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
-                     goldie pebble Calitha.peb lang/calc.cgt
+            Usage:   jgoldie pgt2pebble [options] <template.pgt>
+            Example: jgoldie pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
+                     jgoldie pebble Calitha.peb lang/calc.cgt
 
             The Pebble template produces the same text as the .pgt template. Its descriptive
             fields (name, language, file extension...) are kept as '{# @name: value #}' comment lines

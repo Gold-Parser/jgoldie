@@ -9,8 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Entry point of the language server jar: {@code java -jar goldie-lsp.jar [--host h --port p] [--verbose]}. The options
- * are those of {@code goldie lsp}. Nothing but protocol messages may go to standard output, so {@code System.out} is
+ * Entry point of the language server jar: {@code java -jar jgoldie-lsp.jar [--host h --port p] [--verbose]}. The options
+ * are those of {@code jgoldie lsp}. Nothing but protocol messages may go to standard output, so {@code System.out} is
  * pointed at standard error before anything else runs and logs go there.
  */
 public final class LspMain {
@@ -18,7 +18,7 @@ public final class LspMain {
 
     public static void main(String[] args) {
         if (List.of(args).contains("--version")) {
-            System.out.println("goldie-lsp " + GoldieInfo.VERSION);
+            System.out.println("jgoldie-lsp " + GoldieInfo.VERSION);
             return;
         }
         PrintStream protocolOut = new PrintStream(new FileOutputStream(FileDescriptor.out), false);

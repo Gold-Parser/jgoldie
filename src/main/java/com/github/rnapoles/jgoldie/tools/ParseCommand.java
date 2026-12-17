@@ -36,11 +36,11 @@ public final class ParseCommand implements Command {
     private static final String HELP = """
             Parses a source file according to a cgt file and saves the result.
 
-            Usage: goldie parse [options] source-file-or-folder [options]
+            Usage: jgoldie parse [options] source-file-or-folder [options]
 
             Examples:
-                goldie parse lang/valid_sample2.calc
-                goldie parse lang/valid_sample2.calc --lang=lang/calc.cgt
+                jgoldie parse lang/valid_sample2.calc
+                jgoldie parse lang/valid_sample2.calc --lang=lang/calc.cgt
 
             If --lang is not specified, the language directory (--lang-dir, the goldie.lang.dir
             system property, or ./lang) is searched for a CGT file named after the source file's extension

@@ -1,10 +1,10 @@
-# `goldie fmt`: the grammar formatter
+# `jgoldie fmt`: the grammar formatter
 
 ```
-goldie fmt lang/calc.grm              # print the formatted grammar
-goldie fmt --write lang/*.grm         # rewrite the files that change, naming each
-goldie fmt --check lang/*.grm         # list the files that need it, exit code 1 if any (for CI)
-cat calc.grm | goldie fmt             # standard input to standard output
+jgoldie fmt lang/calc.grm              # print the formatted grammar
+jgoldie fmt --write lang/*.grm         # rewrite the files that change, naming each
+jgoldie fmt --check lang/*.grm         # list the files that need it, exit code 1 if any (for CI)
+cat calc.grm | jgoldie fmt             # standard input to standard output
 ```
 
 Options: `-w/--write`, `-c/--check`, `--eol lf|crlf`. One file prints to standard output; several need `--write`

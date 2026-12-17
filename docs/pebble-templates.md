@@ -1,21 +1,21 @@
 # Pebble templates
 
-`goldie skeleton` generates code by rendering a [Pebble](https://pebbletemplates.io/) template with the tables of a
+`jgoldie skeleton` generates code by rendering a [Pebble](https://pebbletemplates.io/) template with the tables of a
 compiled grammar. It does what a GOLD program template (`.pgt`) does, with a real template language: loops,
 conditions, variables, filters and functions, and no limit on how the tables are combined.
 
 ```
-goldie skeleton lang/calc.cgt constants.peb -o Calc.java      # a compiled grammar
-goldie skeleton lang/calc.grm constants.peb -o Calc.java      # a .grm is compiled first
-goldie skeleton --info constants.peb                          # show the template's description only
-goldie pgt2pebble templates/C_-_Constants_Only.pgt          # convert a .pgt into a Pebble template
+jgoldie skeleton lang/calc.cgt constants.peb -o Calc.java      # a compiled grammar
+jgoldie skeleton lang/calc.grm constants.peb -o Calc.java      # a .grm is compiled first
+jgoldie skeleton --info constants.peb                          # show the template's description only
+jgoldie pgt2pebble templates/C_-_Constants_Only.pgt          # convert a .pgt into a Pebble template
 ```
 
 By convention a Pebble template has the extension `.peb`. Its text is rendered once with the [model](#the-model) of
 the grammar, and the result is saved as `-o` says (default: the grammar's name plus the template's `file-extension`
 directive, or `txt`).
 
-## Options of `goldie skeleton`
+## Options of `jgoldie skeleton`
 
 | Option | Meaning |
 |---|---|
@@ -29,7 +29,7 @@ directive, or `txt`).
 | `--no-rule-body` | Rule identifiers use only the rule's head, not the terminals of its body |
 | `--lenient` | An unknown variable produces nothing instead of an error |
 | `--info` | Show the template's directives instead of generating anything |
-| `--list`, `--templates-dir`, `--language`, `--engine`, `--system-version`, `--file`, `--markdown` | List the templates of a directory; see `goldie skeleton --help` |
+| `--list`, `--templates-dir`, `--language`, `--engine`, `--system-version`, `--file`, `--markdown` | List the templates of a directory; see `jgoldie skeleton --help` |
 
 By default a template that mentions a variable that does not exist **fails**, so a typo such as `symbol.nam` is
 reported instead of silently producing an empty string `--lenient` turns that off.
@@ -282,7 +282,7 @@ public interface {{ output.fileBase }} {
 The empty line after the line that ends with `}}` is deliberate; see [Things to watch](#things-to-watch).
 
 ```
-goldie skeleton lang/calc.cgt constants.peb -o Constants.java
+jgoldie skeleton lang/calc.cgt constants.peb -o Constants.java
 ```
 
 The class is named after the output file, so the file and the class always agree.
@@ -361,7 +361,7 @@ or, shorter, with ranges: `{{ rangeList(set.index, '..', ',') }}`.
 
 | Problem | What happens, and what to do |
 |---|---|
-| A line break right after `%}` or `}}` | Pebble drops one line break there. A line that ends with `{{ ... }}` loses its break and runs into the next line. Put an empty line after it (the first break is dropped, the second kept), end the line with some text, or write the break as an expression that holds a real line feed: `{{ "` followed by a line break and `" }}` (`\n` is not an escape in a Pebble string). `goldie pgt2pebble` writes its templates the last way. |
+| A line break right after `%}` or `}}` | Pebble drops one line break there. A line that ends with `{{ ... }}` loses its break and runs into the next line. Put an empty line after it (the first break is dropped, the second kept), end the line with some text, or write the break as an expression that holds a real line feed: `{{ "` followed by a line break and `" }}` (`\n` is not an escape in a Pebble string). `jgoldie pgt2pebble` writes its templates the last way. |
 | A `{{`, `{%` or `{#` that must appear in the output | Pebble would read it as markup. Write `{{ '{' }}` for the first brace: `{{ '{' }}{ x }}` gives `{{ x }}`. |
 | A single `{` or `}` | Is plain text. `{ {{ rule.index }} }` needs the spaces between the braces, or Pebble reads `{{{`. |
 | `symbol.id` not the style you want | It follows the command line options. Use `identifiers(...)` to fix the style in the template. |
@@ -372,7 +372,7 @@ or, shorter, with ranges: `{{ rangeList(set.index, '..', ',') }}`.
 
 ## Converting a `.pgt`
 
-`goldie pgt2pebble` turns a GOLD program template into a Pebble template that gives the same output, and is a good
+`jgoldie pgt2pebble` turns a GOLD program template into a Pebble template that gives the same output, and is a good
 way to learn: convert one that you know and read the result. How each tag and variable is translated is in
 [pgt-to-pebble-mapping.md](pgt-to-pebble-mapping.md); the `.pgt` format itself is shown by the samples in
 [`lang/samples/templates`](../lang/samples/templates).

@@ -21,12 +21,12 @@ public final class Cgt2GrmCommand implements Command {
             terminals' patterns are derived from the automaton, and set names, comments and layout
             are new. Compiling the result gives a language that scans and parses the same way.
 
-            Usage: goldie cgt2grm [options] <inputfile> [options]
+            Usage: jgoldie cgt2grm [options] <inputfile> [options]
 
             Examples:
-              goldie cgt2grm calc.cgt                   writes ./calc.grm
-              goldie cgt2grm calc.cgt -o rebuilt.grm
-              goldie cgt2grm calc.cgt -o -              prints the grammar on screen
+              jgoldie cgt2grm calc.cgt                   writes ./calc.grm
+              jgoldie cgt2grm calc.cgt -o rebuilt.grm
+              jgoldie cgt2grm calc.cgt -o -              prints the grammar on screen
 
             Options:
               -o, --out <filename>  Output filename (default is '<inputfile w/o path or extension>.grm'

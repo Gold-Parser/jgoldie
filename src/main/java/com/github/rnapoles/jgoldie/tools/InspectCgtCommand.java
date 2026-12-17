@@ -19,11 +19,11 @@ public final class InspectCgtCommand implements Command {
 
             Usage:
 
-              goldie inspect-cgt [options] <inputfile> [options]
-              goldie inspect-cgt grammar.cgt                  tree on screen
-              goldie inspect-cgt grammar.cgt -o grammar.txt   tree in a UTF-8 file
-              goldie inspect-cgt grammar.cgt --group --raw --ascii
-              goldie inspect-cgt a.cgt --diff b.cgt           only the differences
+              jgoldie inspect-cgt [options] <inputfile> [options]
+              jgoldie inspect-cgt grammar.cgt                  tree on screen
+              jgoldie inspect-cgt grammar.cgt -o grammar.txt   tree in a UTF-8 file
+              jgoldie inspect-cgt grammar.cgt --group --raw --ascii
+              jgoldie inspect-cgt a.cgt --diff b.cgt           only the differences
 
             Options:
               -o, --out <filename>  Write the tree to this UTF-8 file instead of the screen

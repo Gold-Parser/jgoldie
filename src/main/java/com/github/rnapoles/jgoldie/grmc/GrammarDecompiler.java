@@ -634,7 +634,7 @@ public final class GrammarDecompiler {
         StringBuilder out = new StringBuilder();
         if (comments) {
             out.append("! Rebuilt from ").append(sourceName == null ? "a compiled grammar table" : sourceName)
-                    .append(" by goldie cgt2grm.\n");
+                    .append(" by jgoldie cgt2grm.\n");
             out.append("! The compiled table keeps the rules and the lexer's automaton, not the original text:\n");
             out.append("! patterns were derived from the automaton, and set names, comments and layout are new.\n\n");
         }

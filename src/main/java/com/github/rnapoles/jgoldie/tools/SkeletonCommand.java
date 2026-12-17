@@ -30,14 +30,14 @@ public final class SkeletonCommand implements Command {
     private static final String HELP = """
             Generates source code (constants, case statements, table dumps, a starter program, ...)
             by applying a template to a compiled grammar: a GOLD program template (.pgt) or a Pebble
-            template (.peb, e.g. Constants.java.peb; see 'goldie pgt2pebble').
+            template (.peb, e.g. Constants.java.peb; see 'jgoldie pgt2pebble').
 
-            Usage: goldie skeleton <grammar> <template> [options]
-                   goldie skeleton --info <template>
-                   goldie skeleton --list [--templates-dir <dir>] [filters] [--markdown <file>]
+            Usage: jgoldie skeleton <grammar> <template> [options]
+                   jgoldie skeleton --info <template>
+                   jgoldie skeleton --list [--templates-dir <dir>] [filters] [--markdown <file>]
 
             Arguments:
-              <grammar>              A .grm source (compiled in memory, as 'goldie grmc' would), or a
+              <grammar>              A .grm source (compiled in memory, as 'jgoldie grmc' would), or a
                                      compiled grammar table: a .cgt file
               <template>             Template file (supported: %s)
 

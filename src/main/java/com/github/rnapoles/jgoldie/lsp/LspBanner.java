@@ -14,7 +14,7 @@ public final class LspBanner {
         boolean tcp = host != null;
         StringBuilder sb = new StringBuilder(GoldieInfo.header("Language Server for GOLD grammars (.grm)"));
         sb.append(System.lineSeparator()).append(System.lineSeparator());
-        line(sb, "Server", "goldie-lsp " + GoldieInfo.VERSION);
+        line(sb, "Server", "jgoldie-lsp " + GoldieInfo.VERSION);
         line(sb, "Transport", tcp ? "tcp" : "stdio");
         if (tcp) {
             line(sb, "Host", host);

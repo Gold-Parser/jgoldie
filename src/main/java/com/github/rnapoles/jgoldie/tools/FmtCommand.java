@@ -21,16 +21,16 @@ public final class FmtCommand implements Command {
             Formats GOLD grammar (.grm) files. Only white space changes: tokens and comments are kept as they are,
             and a definition the formatter does not understand (for example one with a lexical error) is left alone.
 
-            Usage: goldie fmt [options] [file...]
+            Usage: jgoldie fmt [options] [file...]
 
             With one file the formatted text is printed to standard output. With no file, or '-', the text is read
             from standard input. Several files need --write or --check.
 
             Examples:
-              goldie fmt lang/calc.grm                 print the formatted grammar
-              goldie fmt --write lang/*.grm            rewrite the files that need it
-              goldie fmt --check lang/*.grm            list the files that need it; exit code 1 if there are any
-              cat calc.grm | goldie fmt                format standard input
+              jgoldie fmt lang/calc.grm                 print the formatted grammar
+              jgoldie fmt --write lang/*.grm            rewrite the files that need it
+              jgoldie fmt --check lang/*.grm            list the files that need it; exit code 1 if there are any
+              cat calc.grm | jgoldie fmt                format standard input
 
             Style: the = and ::= of neighbouring definitions line up; continuation lines start with | under the
             operator; one space between the tokens of a rule; comments are kept; at most one blank line in a row;

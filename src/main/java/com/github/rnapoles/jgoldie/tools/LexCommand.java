@@ -30,8 +30,8 @@ public final class LexCommand implements Command {
             Lists the tokens of a source text with their positions and the accepting terminal,
             without parsing. Use it to debug terminal patterns.
 
-            Usage: goldie lex <language> [source-file] [options]
-                   goldie lex <source-file> --lang <language> [options]
+            Usage: jgoldie lex <language> [source-file] [options]
+                   jgoldie lex <source-file> --lang <language> [options]
 
             <language> is a grammar (.grm, compiled on the fly) or a compiled CGT (.cgt). A first
             argument ending in .grm or .cgt is the language; otherwise it is the source file and the
@@ -39,9 +39,9 @@ public final class LexCommand implements Command {
             The source is read from the file, from --text, or from standard input if neither is given.
 
             Examples:
-              goldie lex lang/calc.grm lang/valid_sample1.calc
-              goldie lex lang/calc.grm --text "1 + (2 * x)"
-              echo "1 + 2" | goldie lex lang/calc.cgt --significant
+              jgoldie lex lang/calc.grm lang/valid_sample1.calc
+              jgoldie lex lang/calc.grm --text "1 + (2 * x)"
+              echo "1 + 2" | jgoldie lex lang/calc.cgt --significant
 
             Output, one token per line:
               line:col-line:col  [start,end)  Symbol  "text"

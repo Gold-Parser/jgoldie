@@ -27,9 +27,9 @@ public final class GrmcCommand implements Command {
     private static final String HELP = """
             Compiles a GOLD .grm grammar definition file to .cgt
 
-            Usage:   goldie grmc [options] <grammar file> [options]
-            Example: goldie grmc grammar.grm
-                     goldie grmc grammar.grm -o=output.cgt
+            Usage:   jgoldie grmc [options] <grammar file> [options]
+            Example: jgoldie grmc grammar.grm
+                     jgoldie grmc grammar.grm -o=output.cgt
 
             Options:
               --help, /?            Displays this help screen

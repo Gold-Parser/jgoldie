@@ -315,7 +315,7 @@ public final class LspServer {
     /**
      * The initialization options {@code lint} (false turns the lint warnings off), {@code lintInclude} (check codes to
      * add to the default ones, for example {@code left-recursion}) and {@code lintSkip} (codes to leave out, as in
-     * {@code goldie lint --skip}).
+     * {@code jgoldie lint --skip}).
      */
     private void applyLintOption(Object params) {
         Object options = Json.get(params, "initializationOptions");

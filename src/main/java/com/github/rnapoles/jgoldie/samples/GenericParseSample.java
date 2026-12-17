@@ -21,9 +21,9 @@ public final class GenericParseSample implements Command {
     @Override
     public int run(List<String> args, PrintStream out, PrintStream err) {
         if (args.size() != 2) {
-            out.println("Usage: goldie generic-parse source_file gold_cgt_file");
+            out.println("Usage: jgoldie generic-parse source_file gold_cgt_file");
             out.println();
-            out.println("Sample: goldie generic-parse lang/valid_sample2.calc lang/calc.cgt");
+            out.println("Sample: jgoldie generic-parse lang/valid_sample2.calc lang/calc.cgt");
             return 1;
         }
         Path sourceFile = Path.of(args.get(0));

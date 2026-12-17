@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Entry point: {@code goldie <command> [args]}. Commands are looked up in a registry (Command pattern). */
+/** Entry point: {@code jgoldie <command> [args]}. Commands are looked up in a registry (Command pattern). */
 public final class GoldieCli {
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
@@ -44,12 +44,12 @@ public final class GoldieCli {
     private void printUsage(PrintStream stream) {
         stream.println(GoldieInfo.header("GOLD engine for Java"));
         stream.println();
-        stream.println("Usage: goldie <command> [options]");
+        stream.println("Usage: jgoldie <command> [options]");
         stream.println();
         stream.println("Commands:");
         commands.values().forEach(c -> stream.printf("  %-12s %s%n", c.name(), c.summary()));
         stream.println();
-        stream.println("Run 'goldie <command> --help' for details.");
+        stream.println("Run 'jgoldie <command> --help' for details.");
     }
 
     public static void main(String[] args) {

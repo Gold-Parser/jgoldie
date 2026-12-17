@@ -1,11 +1,11 @@
 # GOLD program templates (`.pgt`) to Pebble: the mapping
 
-`goldie pgt2pebble` turns a GOLD program template into a [Pebble](https://pebbletemplates.io/) template that produces
-the same output when it is rendered with `goldie pebble`:
+`jgoldie pgt2pebble` turns a GOLD program template into a [Pebble](https://pebbletemplates.io/) template that produces
+the same output when it is rendered with `jgoldie pebble`:
 
 ```
-goldie pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
-goldie pebble Calitha.peb lang/calc.cgt -o Calc.cs
+jgoldie pgt2pebble templates/C-Sharp_-_Calitha.pgt -o Calitha.peb
+jgoldie pebble Calitha.peb lang/calc.cgt -o Calc.cs
 ```
 
 The conversion is done by `PgtToPebbleConverter`; the variables the result reads are built by `PebbleModel`, and the
@@ -216,7 +216,7 @@ spaces, so that columns stay aligned. When the delimiter is empty, `%Delimiter%`
 
 Pebble removes one line break directly after a tag (`{% ... %}` or `{{ ... }}`), which a `.pgt` never does. The
 converter therefore writes tags straight against the text around them, and where a line break would follow a tag it
-writes it as an expression instead. In the output of `goldie pgt2pebble` these `{{ "` newline `" }}` pieces are
+writes it as an expression instead. In the output of `jgoldie pgt2pebble` these `{{ "` newline `" }}` pieces are
 deliberate, and a template edited by hand should keep them. Pebble does not process escapes such as `\n` in strings,
 which is why the expression holds a real line feed.
 

@@ -24,9 +24,9 @@ public final class GrmcAllCommand implements Command {
             Compiles every .grm grammar in a folder (and its subfolders) and writes a report of the results.
             Each grammar that compiles is saved as a .cgt file; a grammar that fails does not stop the others.
 
-            Usage:   goldie grmc-all [options]
-            Example: goldie grmc-all
-                     goldie grmc-all -d my-grammars -o results.txt --gold
+            Usage:   jgoldie grmc-all [options]
+            Example: jgoldie grmc-all
+                     jgoldie grmc-all -d my-grammars -o results.txt --gold
 
             Options:
               --help, /?            Displays this help screen

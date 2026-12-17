@@ -1,6 +1,6 @@
 # Language server for `.grm` grammars
 
-`goldie-lsp` is a [Language Server Protocol](https://microsoft.github.io/language-server-protocol/) server for GOLD
+`jgoldie-lsp` is a [Language Server Protocol](https://microsoft.github.io/language-server-protocol/) server for GOLD
 grammar files. It gives any LSP-capable editor:
 
 | Feature | LSP request | What it does |
@@ -13,18 +13,18 @@ grammar files. It gives any LSP-capable editor:
 | Quick fixes | `textDocument/codeAction` | Applies the compiler's suggestion, fixes undefined names and the start symbol, removes unused definitions; see [Quick fixes](#quick-fixes) |
 | Hover | `textDocument/hover` | Rules, uses, FIRST/FOLLOW sets, set contents, character codes, parameter help; see [Hover](#hover) |
 | Outline | `textDocument/documentSymbol`, `workspace/symbol` | Every parameter, set, terminal and rule; search over the open grammars |
-| Format document | `textDocument/formatting` | The same formatter as `goldie fmt` ([docs/formatter.md](formatter.md)); one edit for the whole text, none if already formatted |
+| Format document | `textDocument/formatting` | The same formatter as `jgoldie fmt` ([docs/formatter.md](formatter.md)); one edit for the whole text, none if already formatted |
 | Syntax highlighting | `textDocument/semanticTokens/full`, `.../range` | Marks every name, literal, operator and comment with a token type; colours are configurable, see [Syntax highlighting](#syntax-highlighting) |
 
 ## Build and launch
 
 ```
 mvn verify
-java -jar target/goldie-1.0-lsp.jar          # talks LSP on standard input / output
+java -jar target/jgoldie-1.0-lsp.jar          # talks LSP on standard input / output
 ```
 
-`mvn package` produces two jars: the command-line tool `goldie-1.0.jar` (needs `target/lib/`) and
-`goldie-1.0-lsp.jar`. The server jar is self-contained: it needs only Java 21 or newer. Its JSON and JSON-RPC
+`mvn package` produces two jars: the command-line tool `jgoldie-1.0.jar` (needs `target/lib/`) and
+`jgoldie-1.0-lsp.jar`. The server jar is self-contained: it needs only Java 21 or newer. Its JSON and JSON-RPC
 layers are part of the project, so there are no third-party runtime dependencies to bundle (the `lib/` directory of
 the other jar holds Pebble, which the server does not use). `--stdio` is accepted and ignored for clients that always
 pass it; `--version` and `--help` print and exit.
@@ -34,7 +34,7 @@ error, which most editors show in their LSP log.
 
 ### Options
 
-The same options work for `java -jar goldie-1.0-lsp.jar` and for `java -jar goldie-1.0.jar lsp`.
+The same options work for `java -jar jgoldie-1.0-lsp.jar` and for `java -jar jgoldie-1.0.jar lsp`.
 
 | Option | Meaning |
 |---|---|
@@ -47,7 +47,7 @@ The same options work for `java -jar goldie-1.0-lsp.jar` and for `java -jar gold
 | `-v`, `--verbose` | Print a banner (server and Java version, OS, process id, working directory, transport, host, port) and trace every connection and message (`<- method`, `-> response (id n)`). |
 
 ```
-java -jar target/goldie-1.0-lsp.jar --port 2087 --verbose
+java -jar target/jgoldie-1.0-lsp.jar --port 2087 --verbose
 ```
 
 All of this output goes to standard error, so it never mixes with the protocol on standard output. A TCP server
@@ -75,7 +75,7 @@ Associate the files `*.grm` with the server. The server does not care about the 
 ```lua
 vim.filetype.add({ extension = { grm = 'gold' } })
 vim.lsp.config('goldie', {
-  cmd = { 'java', '-jar', '/path/to/goldie-lsp.jar' },
+  cmd = { 'java', '-jar', '/path/to/jgoldie-lsp.jar' },
   filetypes = { 'gold' },
   root_markers = { '.git' },
 })
@@ -87,7 +87,7 @@ vim.lsp.enable('goldie')
 ```toml
 [language-server.goldie]
 command = "java"
-args = ["-jar", "/path/to/goldie-lsp.jar"]
+args = ["-jar", "/path/to/jgoldie-lsp.jar"]
 
 [[language]]
 name = "gold-grammar"
@@ -100,7 +100,7 @@ language-servers = ["goldie"]
 
 ```elisp
 (add-to-list 'auto-mode-alist '("\\.grm\\'" . prog-mode))
-(add-to-list 'eglot-server-programs '((prog-mode) . ("java" "-jar" "/path/to/goldie-lsp.jar")))
+(add-to-list 'eglot-server-programs '((prog-mode) . ("java" "-jar" "/path/to/jgoldie-lsp.jar")))
 ```
 (Prefer a dedicated mode for `.grm` and put that mode in the list, so other `prog-mode` buffers do not start it.)
 
@@ -111,7 +111,7 @@ language-servers = ["goldie"]
   "clients": {
     "goldie": {
       "enabled": true,
-      "command": ["java", "-jar", "/path/to/goldie-lsp.jar"],
+      "command": ["java", "-jar", "/path/to/jgoldie-lsp.jar"],
       "selector": "source.grm"
     }
   }
@@ -120,15 +120,15 @@ language-servers = ["goldie"]
 Give `.grm` files the `source.grm` scope with a small syntax definition, or use a selector that matches your existing one.
 
 **VS Code** has no built-in way to start an arbitrary server; use a generic LSP client extension, or a tiny extension
-whose `activate` starts `new LanguageClient('goldie', { command: 'java', args: ['-jar', '/path/to/goldie-lsp.jar'] },
+whose `activate` starts `new LanguageClient('goldie', { command: 'java', args: ['-jar', '/path/to/jgoldie-lsp.jar'] },
 { documentSelector: [{ language: 'gold', pattern: '**/*.grm' }] })` with `vscode-languageclient`.
 
 **IntelliJ IDEA**: the *LSP4IJ* plugin can register a user-defined server with the command
-`java -jar /path/to/goldie-lsp.jar` and the file pattern `*.grm`.
+`java -jar /path/to/jgoldie-lsp.jar` and the file pattern `*.grm`.
 
 ## Lint warnings
 
-When the grammar compiles, the checks of `goldie lint` also show as warnings, at the definition they are about:
+When the grammar compiles, the checks of `jgoldie lint` also show as warnings, at the definition they are about:
 
 | `code` | Reported for | Tag |
 |---|---|---|
@@ -146,7 +146,7 @@ reported unless asked for. The client chooses with `initializationOptions` of th
 ```
 
 `lint: false` turns all lint warnings off; `lintInclude` adds checks to the default ones and `lintSkip` removes checks
-(the names of `goldie lint --skip`: `unused-terminal`, `unreachable`, `non-productive`, `left-recursion`, `never-reduced`).
+(the names of `jgoldie lint --skip`: `unused-terminal`, `unreachable`, `non-productive`, `left-recursion`, `never-reduced`).
 Compiler errors and warnings are always reported.
 
 ## Quick fixes
@@ -226,7 +226,7 @@ is sent as one token per line, because a client need not support tokens that spa
 LSP has no way for a server to give a colour: the server says *what* a piece of text is, the editor's theme decides
 the colour. The colours you configure are therefore turned into theme settings for your editor, and also served to
 tools. Colours are written in a Java properties file (UTF-8), see the sample
-[`goldie-lsp-colors.properties`](goldie-lsp-colors.properties), which lists every category with its default:
+[`jgoldie-lsp-colors.properties`](jgoldie-lsp-colors.properties), which lists every category with its default:
 
 ```properties
 nonterminal = #1565C0        # HTML hex colour: #RGB, #RRGGBB or #RRGGBBAA, the # is optional
@@ -239,7 +239,7 @@ error for the command line, in the server log otherwise) and the default is kept
 
 The file can be given in three ways:
 
-1. `--colors <file>` when starting the server (`java -jar goldie-1.0-lsp.jar --colors my-colors.properties`).
+1. `--colors <file>` when starting the server (`java -jar jgoldie-1.0-lsp.jar --colors my-colors.properties`).
 2. The `colorsFile` initialization option of `initialize` (`"initializationOptions": { "colorsFile": "/path/colors.properties" }`),
    which overrides `--colors` for that session. This is how an editor configuration can point at a per-user file.
 3. `--print-theme <vscode|neovim> --colors <file>` to turn it into editor settings, below.
@@ -266,7 +266,7 @@ asks it for the colours (`goldie/highlightColors`) and writes them to your user 
 restarts the server and re-applies the colours.
 
 ```
-mvn package                                   # builds target/goldie-1.0-lsp.jar
+mvn package                                   # builds target/jgoldie-1.0-lsp.jar
 cd editors/vscode && npm install              # the only dependency is vscode-languageclient
 npx @vscode/vsce package                      # makes goldie-grm-1.0.0.vsix; or press F5 in VS Code to try it from this folder
 code --install-extension goldie-grm-1.0.0.vsix
@@ -276,7 +276,7 @@ Then in the VS Code settings:
 
 | Setting | Meaning |
 |---|---|
-| `goldie.server.jar` | Path to `goldie-1.0-lsp.jar` (required) |
+| `goldie.server.jar` | Path to `jgoldie-1.0-lsp.jar` (required) |
 | `goldie.colorsFile` | Path to your colours properties file; empty uses the built-in colours |
 | `goldie.applyColors` | `true` (default) writes the colours into your user settings; turn it off to manage `editor.semanticTokenColorCustomizations` yourself |
 | `goldie.server.java`, `goldie.server.args` | The `java` command and extra server arguments such as `["--verbose"]` |
@@ -291,8 +291,8 @@ Semantic highlighting must be on in the editor (it is on by default in VS Code a
 advertises it). To colour the tokens with your file, print the settings and paste them into your configuration:
 
 ```
-java -jar goldie-1.0-lsp.jar --colors docs/goldie-lsp-colors.properties --print-theme vscode
-java -jar goldie-1.0-lsp.jar --colors docs/goldie-lsp-colors.properties --print-theme neovim --language-id gold
+java -jar jgoldie-1.0-lsp.jar --colors docs/jgoldie-lsp-colors.properties --print-theme vscode
+java -jar jgoldie-1.0-lsp.jar --colors docs/jgoldie-lsp-colors.properties --print-theme neovim --language-id gold
 ```
 
 * **VS Code**: prints a `settings.json` fragment, `"[grm]": { "editor.semanticTokenColorCustomizations": { "rules": {
@@ -351,7 +351,7 @@ These points were not specified, so they follow from the existing code:
 
 ## Code
 
-All of it is in `com.github.rnapoles.jgoldie.lsp`: `LspMain` (entry point of the jar), `tools/LspCommand` (the options; also `goldie lsp`), `LspLauncher` (stdio or TCP), `LspBanner`, `LspServer` (lifecycle and routing),
+All of it is in `com.github.rnapoles.jgoldie.lsp`: `LspMain` (entry point of the jar), `tools/LspCommand` (the options; also `jgoldie lsp`), `LspLauncher` (stdio or TCP), `LspBanner`, `LspServer` (lifecycle and routing),
 `LspTransport` (`Content-Length` framing), `Json`, `Positions`, `GrammarDocument` (the index) and one provider per
 feature: `DiagnosticsProvider`, `DefinitionProvider` (definition and references), `RenameProvider`,
 `CompletionProvider`, `HighlightProvider` (semantic tokens), `CodeActionProvider` (with `Similarity`), `HoverProvider` (with `FirstFollowSets`), `OutlineProvider`, with `HighlightCategory`, `HighlightColors` (the colour file)

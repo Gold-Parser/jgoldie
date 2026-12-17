@@ -5,11 +5,13 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.github.rnapoles</groupId>
-  <artifactId>goldie</artifactId>
+  <artifactId>jgoldie</artifactId>
   <version>1.0</version>
   <packaging>jar</packaging>
   <name>JGoldie</name>
-  <description>GOLD Parser engine for Java: loads compiled .cgt grammars, lexes and parses source text.</description>
+  <description>
+    GOLD Parser engine for Java: loads compiled .cgt grammars, lexes and parses source text.
+  </description>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
@@ -65,7 +67,7 @@
           </archive>
         </configuration>
         <executions>
-          <!-- The language server for .grm files: target/goldie-<version>-lsp.jar, started with
+          <!-- The language server for .grm files: target/jgoldie-<version>-lsp.jar, started with
                java -jar. It uses only the JDK and this project's classes (its JSON-RPC layer is built in), so unlike the
                command-line jar it needs no lib/ directory next to it and is safe to copy to an editor's plugin folder.
                If the server ever gets a runtime dependency, switch this execution to the maven-shade-plugin. -->
